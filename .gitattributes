@@ -1,0 +1,4 @@
+# Preserve the supplied generator and canonical raw bytes across Git checkouts.
+src/generate_data.py -text
+data/raw/** -text
+data/processed/*.csv -text
