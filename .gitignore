@@ -1,0 +1,30 @@
+# Local Python environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Test, coverage and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Downloaded embeddings and temporary outputs
+.cache/
+.huggingface/
+hf_cache/
+*.log
+*.tmp
+
+# Required datasets and serialized model artifacts are intentionally tracked.
