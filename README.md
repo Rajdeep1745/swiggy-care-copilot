@@ -10,8 +10,9 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: Initialization only. Parts A–F have not started. See
-`docs/initialization_report.md` for actual verification evidence and gate status.
+Current scope: **Part A** — raw-data provenance, audit, EDA, cleaning and features.
+Initialization is verified. Parts B–F have not started. Part A evidence is in
+`docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
 ## Setup
 
@@ -22,7 +23,7 @@ experiments; the native route is also supported for reproduction.
 
 An **image** packages Python and dependencies; a **container** runs a command
 using that image. `Dockerfile` is the build recipe, and `compose.yaml` describes
-the single `care` service. No ports are published during Initialization.
+the single `care` service. No ports are published before Part F.
 
 The Dockerfile instructions have these purposes:
 
@@ -92,10 +93,70 @@ source edits ordinarily need only a new command/container, not an image rebuild.
 No persistent application service is started yet, so nothing needs stopping.
 Do not use volume deletion or Docker pruning commands as routine cleanup.
 
+### Part A: ordered reproduction
+
+Canonical raw files are already present in `data/raw/`. **Do not regenerate over
+them.** To reproduce the entire Part A pipeline in temporary directories, including
+the unchanged generator, run:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_part_a_reproduction.py
+```
+
+The reproduction check generates fresh raw files in an isolated temporary root,
+compares them against the canonical originals, then runs all Part A stages in
+that temporary root and compares the processed tables. Linux raw CSVs are checked
+byte for byte. Native Windows CSV/policy text may use CRLF, so native checks also
+compare parsed data and normalized policy text. Canonical files are not modified.
+
+For first-time generation in an empty scaffold only, the command used was
+`docker compose run --rm care python src/generate_data.py`. It creates
+`orders.csv`, `tickets.csv`, and `policies.md` under `data/raw/` with seed 2604.
+The supplied generator intentionally executes when invoked; it has not been
+reformatted or edited. `.gitattributes` preserves its original bytes and the raw
+file bytes across Git checkouts.
+
+With canonical raw data present, regenerate derived outputs in this order:
+
+```powershell
+docker compose run --rm care python -m scripts.part_a audit
+docker compose run --rm care python -m scripts.part_a eda
+docker compose run --rm care python -m scripts.part_a clean
+docker compose run --rm care python -m scripts.part_a features
+docker compose run --rm care python -m pytest -q
+```
+
+`audit` writes `docs/data_audit.md`; `eda` writes `docs/eda_findings.md`; `clean`
+writes `data/processed/orders_clean.csv` and `cleaning_metadata.json`; `features`
+reads that clean CSV and writes `orders_features.csv`. `python -m scripts.part_a
+all` is the equivalent ordered run. The runner checks raw hashes before/after
+processing and never writes to `data/raw/`. Narrative explanations are versioned
+with the report generator. The gate audit is recorded separately.
+
+The corresponding verified native Windows commands are:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.part_a audit
+.\.venv\Scripts\python.exe -m scripts.part_a eda
+.\.venv\Scripts\python.exe -m scripts.part_a clean
+.\.venv\Scripts\python.exe -m scripts.part_a features
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Docker is the canonical source of the committed reports and metadata. The native
+test suite verifies raw regeneration and the complete processing CLI in temporary
+directories, so native verification does not replace canonical runtime metadata.
+Both environments use NumPy 2.4.6 and pandas 3.1.1. Cleaned CSV dates serialize as
+YYYY-MM-DD and are parsed explicitly by the shared feature function.
+
+Part A measured output is **4000 clean rows × 22 columns**, zero missing cells,
+4000 unique order IDs, and **4000 feature rows × 44 columns**. The deduplicated
+refund rate is **10.675%**. All **410 IQR-flagged** orders, including eight injected
+extremes, are retained. These are data findings, not trained-model metrics.
+
 The implementation order is Initialization → Part A → Part B → Part C → Part D
-→ Part E → Part F → final verification. Runnable Docker and native commands will
-be added as each authorized task is implemented and executed. Do not generate
-canonical raw files before Part A or overwrite them during reproduction checks.
+→ Part E → Part F → final verification. Each phase requires its gate and user
+authorization. No training, embedding download, agent or API is implemented yet.
 
 ## Repository layout
 
@@ -104,20 +165,30 @@ swiggy-care-copilot/
 ├── README.md
 ├── .gitignore
 ├── .dockerignore
+├── .gitattributes
+├── requirements.txt
+├── Dockerfile
+├── compose.yaml
 ├── data/
-│   ├── raw/
-│   └── processed/
+│   ├── raw/                         # orders.csv, tickets.csv, policies.md
+│   └── processed/                   # clean/features CSVs and cleaning metadata
 ├── docs/
-│   └── initialization_report.md
+│   ├── initialization_report.md
+│   ├── data_audit.md
+│   ├── eda_findings.md
+│   └── part_a_verification.md
 ├── models/
 ├── notebooks/
 ├── prompts/
 ├── src/
-│   └── __init__.py
-└── tests/
+│   ├── __init__.py
+│   ├── generate_data.py             # exact supplied generator
+│   ├── data.py
+│   └── features.py
+├── scripts/
+│   └── part_a.py                    # ordered reports and preprocessing CLI
+└── tests/                          # data, features and isolated reproduction
 ```
-
-The root also contains `requirements.txt`, `Dockerfile`, and `compose.yaml`.
 
 Empty directories are tracked with `.gitkeep`; they contain no fabricated data
 or model artifacts. Required modules and reports will be added in their owning
@@ -128,24 +199,31 @@ parent workspace outside this submission repository, as instructed by the user.
 
 Observed during inspection on 8 December 2026:
 
-| Tool | Observed version or status |
-| --- | --- |
-| Windows | Reported OS version 10.0.26300 |
-| PowerShell | 7.7.0 Core |
-| Python | Native 3.11.9; container base pinned to 3.11.18 |
-| pip | Native Python 3.11 starts with 24.0 |
-| Git | 2.50.1.windows.1 |
-| Docker CLI / Engine | 29.10.1; Linux Engine reachable |
-| Docker Desktop | 4.102.0 |
-| Docker Compose | 5.8.1 |
-| WSL | 3.0.5.0 from user output; running Engine uses a WSL 2 kernel |
-| Project packages | Exact direct pins in `requirements.txt`; verification in report |
+| Tool                | Observed version or status                                      |
+| ------------------- | --------------------------------------------------------------- |
+| Windows             | Reported OS version 10.0.26300                                  |
+| PowerShell          | 7.7.0 Core                                                      |
+| Python              | Native 3.11.9; container base pinned to 3.11.18                 |
+| pip                 | Native Python 3.11 starts with 24.0                             |
+| Git                 | 2.50.1.windows.1                                                |
+| Docker CLI / Engine | 29.10.1; Linux Engine reachable                                 |
+| Docker Desktop      | 4.102.0                                                         |
+| Docker Compose      | 5.8.1                                                           |
+| WSL                 | 3.0.5.0 from user output; running Engine uses a WSL 2 kernel    |
+| Project packages    | Exact direct pins in `requirements.txt`; verification in report |
 
-No dataset or model has been generated and no experiment metrics are available.
-The accessible Python 3.11 package index did not offer reference NumPy 2.5.5;
-the selected pin is 2.4.6 with reference pandas 3.1.1. Part A must verify actual
-generator counts and named scenario orders. Matching raw files across Docker
-and native Python has not yet been checked; bitwise model equality is not assumed.
+Part A uses Docker Python **3.11.18**, NumPy **2.4.6**, and pandas **3.1.1**.
+Native verification uses Python **3.11.9** with the same library pins. All reference
+counts and the five named scenario orders match the brief despite the NumPy
+version difference. Raw data and processed tables reproduce in both tested
+environments. No model has been trained; bitwise model equality is not assumed.
 
-The user reviews and creates all future commits. The agent provides suggested
-commit messages and does not stage or commit changes.
+This project is also a step-by-step learning exercise. Before each new task,
+explain why the code is needed, walk through its main pieces, and let the student
+run a small command and inspect the output before continuing. Explain ML and
+Docker concepts as they arise rather than rushing through whole phases.
+
+The agent stages and commits only when explicitly requested by the user.
+Otherwise, provide suggested commit messages for user review. Part A commits
+were explicitly authorized after the implementation review. Remote publication
+requires separate authorization.
