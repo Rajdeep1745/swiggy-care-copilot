@@ -1,0 +1,15 @@
+services:
+  care:
+    build:
+      context: .
+    working_dir: /app
+    environment:
+      HF_HOME: /cache/huggingface
+      CUDA_VISIBLE_DEVICES: ""
+    volumes:
+      - .:/app
+      - embedding_cache:/cache/huggingface
+    command: ["python", "--version"]
+
+volumes:
+  embedding_cache:
