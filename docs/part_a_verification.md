@@ -133,3 +133,28 @@ model experiments and publication remain pending in their authorized phases.
 Guided Part A learning is now the active task: explain the reason for each
 sub-part, inspect the relevant code, let the student run small commands and
 discuss the output before moving on. Part B is not authorized.
+
+## Learning notebook update — 9 December 2026
+
+The user requested a runnable notebook for the already discussed Part A examples,
+one sub-part at a time in future phases, and concise macro-level explanations.
+Assume theory is known; line-by-line or theoretical explanations are on request.
+These preferences are recorded in the parent AGENTS.md and repository README.
+The user separately authorized a narrowly appended plan note and notebook-only
+kernel support. No other plan content was changed.
+
+`notebooks/01_part_a_walkthrough.ipynb` contains explanation/demo cells importing
+the existing project functions. It ran in the project Python 3.11.9 environment:
+**18 code cells completed, 0 error outputs**, and all eight final visible checks
+returned True. Execution was verified from both `notebooks/` and the parent
+CareRelay workspace to check repository discovery.
+The executed notebook is saved with real text/table outputs. Hashes of the raw
+files, processed artifacts and supplied generator were unchanged after execution.
+
+`notebooks/requirements.txt` separately pins `ipykernel==6.30.1` and includes the
+existing runtime requirements. The kernel and its local registration are inside
+`.venv`; existing notebook execution tools were used for verification. No global
+installation, Docker/runtime dependency change, or source/test implementation
+change was made. The main pytest suite remains in `tests/`.
+After kernel installation, the existing native suite passed **35 tests in
+4.70 seconds**, and `pip check` found no broken requirements.

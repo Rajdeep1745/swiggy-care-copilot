@@ -158,6 +158,28 @@ The implementation order is Initialization → Part A → Part B → Part C → 
 → Part E → Part F → final verification. Each phase requires its gate and user
 authorization. No training, embedding download, agent or API is implemented yet.
 
+### Runnable learning notebooks
+
+Open `notebooks/01_part_a_walkthrough.ipynb` in a notebook editor, select the
+repository's `.venv` Python 3.11 interpreter (CareRelay), and use **Run All** or
+run the cells from top to bottom. It covers raw inputs, audit, EDA, cleaning and
+features using the existing `src/` functions, with concise output interpretation.
+Its saved outputs were produced by running all 18 code cells successfully.
+
+The notebook reads existing data and works in memory; it does not regenerate raw
+files, save over artifacts, train a model, or replace the formal pytest suite.
+Notebook-only kernel support has already been installed in this checkout. For a
+fresh native environment, install the separately approved optional requirements:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r notebooks/requirements.txt
+```
+
+This file includes the existing runtime pins and `ipykernel==6.30.1`. The main
+runtime requirements and Docker setup are unchanged. Select `.venv` as the kernel;
+the notebook's setup cell displays the actual Python/NumPy/pandas versions.
+Future phases proceed one sub-part at a time with matching runnable examples.
+
 ## Repository layout
 
 ```text
@@ -179,6 +201,8 @@ swiggy-care-copilot/
 │   └── part_a_verification.md
 ├── models/
 ├── notebooks/
+│   ├── 01_part_a_walkthrough.ipynb  # read-only learning examples and real outputs
+│   └── requirements.txt           # optional native notebook kernel
 ├── prompts/
 ├── src/
 │   ├── __init__.py
@@ -218,10 +242,13 @@ counts and the five named scenario orders match the brief despite the NumPy
 version difference. Raw data and processed tables reproduce in both tested
 environments. No model has been trained; bitwise model equality is not assumed.
 
-This project is also a step-by-step learning exercise. Before each new task,
-explain why the code is needed, walk through its main pieces, and let the student
-run a small command and inspect the output before continuing. Explain ML and
-Docker concepts as they arise rather than rushing through whole phases.
+This project is also a step-by-step learning exercise. Work on one sub-part at a
+time and provide its student-facing examples in a runnable notebook. Explain the
+overall purpose, working and output interpretation concisely; assume theory and
+Git are understood. Give theory or line-by-line explanations only when asked.
+Let the student run and review the notebook before implementing the next sub-part.
+Keep reusable logic in `src/`, automated tests in `tests/`, and graded reports in
+`docs/`; notebooks contain explanation/demo code only.
 
 The agent stages and commits only when explicitly requested by the user.
 Otherwise, provide suggested commit messages for user review. Part A commits
