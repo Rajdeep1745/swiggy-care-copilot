@@ -1,0 +1,29 @@
+{
+  "fit_scope": "all exact-deduplicated orders (assignment simplification)",
+  "rows": 4000,
+  "date_input_format": "%d-%m-%Y",
+  "date_csv_format": "%Y-%m-%d",
+  "imputation_medians": {
+    "restaurant_rating": 4.1,
+    "customer_age": 41.0
+  },
+  "order_value_iqr": {
+    "q1": 245.0,
+    "q3": 429.0,
+    "iqr": 184.0,
+    "lower_fence": -31.0,
+    "upper_fence": 705.0,
+    "rule": "strictly below lower_fence or above upper_fence"
+  },
+  "versions": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1"
+  },
+  "source_sha256": {
+    "orders.csv": "12251dfcab9ceae6d3b228cfa8ee75526b05120feb2be661315f66e73cafbe3c",
+    "tickets.csv": "b9be97f6e4daed4700c75b1770515d15058afde1ff75042b4e86f2944ee3d2fe",
+    "policies.md": "263ecec27cb7bd22d93c26fba737dac04c95a214fea5acc87fb9fcc54029dc5e"
+  },
+  "generator_sha256": "e1be2bfe716603ad0b0b59b1ac8f4805b1194d58b574fac132069f2d48a869db"
+}
