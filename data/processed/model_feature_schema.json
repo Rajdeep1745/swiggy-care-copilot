@@ -1,0 +1,83 @@
+{
+  "source": "data/processed/orders_model.csv",
+  "source_table_sha256": "6eb78c44baf56332b569d8903ea354d472c8ad28087436f0693dae6d7c8ccdd2",
+  "source_hash_format": "pandas CSV, index=False, LF, UTF-8; parsed-table hash",
+  "random_state": 42,
+  "test_size": 0.2,
+  "stratify": "refund_requested",
+  "segment_values": [
+    0,
+    1,
+    2
+  ],
+  "features": [
+    "order_hour",
+    "items_count",
+    "order_value_inr",
+    "delivery_distance_km",
+    "promised_eta_min",
+    "actual_delivery_min",
+    "restaurant_rating",
+    "customer_age",
+    "customer_tenure_days",
+    "orders_last_90d",
+    "avg_order_value_inr",
+    "is_high_value_order",
+    "order_month",
+    "order_dayofweek",
+    "is_weekend",
+    "delay_min",
+    "delay_ratio",
+    "value_per_item",
+    "membership_level_code",
+    "city_tier_Metro",
+    "city_tier_Tier-2",
+    "cuisine_category_North Indian",
+    "cuisine_category_South Indian",
+    "cuisine_category_Biryani",
+    "cuisine_category_Fast Food",
+    "cuisine_category_Desserts",
+    "cuisine_category_Chinese",
+    "payment_mode_UPI",
+    "payment_mode_Card",
+    "payment_mode_Cash on Delivery",
+    "payment_mode_Wallet",
+    "weather_Clear",
+    "weather_Rain",
+    "segment_0",
+    "segment_1",
+    "segment_2"
+  ],
+  "dtype": "float64",
+  "excluded": [
+    "order_id",
+    "customer_id",
+    "refund_requested",
+    "order_date",
+    "city",
+    "city_tier",
+    "cuisine_category",
+    "payment_mode",
+    "weather",
+    "membership_level",
+    "distance_band",
+    "segment"
+  ],
+  "preprocessing": "Stateless fixed one-hot schema; scaler fitted only inside training/CV pipeline",
+  "split_summary": [
+    {
+      "split": "train",
+      "orders": 3200,
+      "no_refund": 2858,
+      "refund": 342,
+      "refund_rate": 0.106875
+    },
+    {
+      "split": "test",
+      "orders": 800,
+      "no_refund": 715,
+      "refund": 85,
+      "refund_rate": 0.10625
+    }
+  ]
+}

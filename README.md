@@ -10,9 +10,10 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B1 preparation** — customer segmentation code and a manual
-learning notebook. Initialization and Part A are verified. B1 training and
-measured results await the student's manual run; B2–F have not started. Part A evidence is in
+Current scope: **B2 preparation** — fixed split and model input schema.
+Initialization, Part A and the student's B1 segmentation run are verified.
+B2 awaits student notebook review and contract export; B3–F have not started.
+Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
 ### B1: manual learning workflow
@@ -28,7 +29,8 @@ justification; name each segment from its measured profile. Copy the printed
 Markdown tables and actual environment versions into `docs/modelling_report.md`.
 The notebook's export switch defaults to off and refuses to replace saved B1
 artifacts. After deliberate export, run the reload checks and save your notebook
-outputs. B1 remains pending until these steps are reviewed; do not start B2 yet.
+outputs. The student completed this run with K=3; measured results and saved
+artifact verification are recorded in `docs/modelling_report.md`.
 
 To check the B1 data contracts without training:
 
@@ -39,6 +41,27 @@ docker compose run --rm care python -m pytest -q tests/test_segments.py
 These tests forbid real scaler/K-Means fitting and use test doubles for candidate
 orchestration. They do not establish clustering quality or trained-artifact
 reproducibility. Full measured verification follows the student's manual run.
+
+### B2: fixed split and model inputs
+
+Open `notebooks/03_part_b2_split_and_features.ipynb`. It imports `src/train.py`,
+splits the existing B1 order table 80/20 with target stratification and seed 42,
+and prepares 36 ordered numeric predictors. Segment is one-hot encoded; IDs,
+target, date and duplicate raw categorical representations are excluded.
+Scaling remains unfitted inside the pipeline factory for later student-run
+training/CV. No model or scaler fitting is performed in this notebook.
+
+The verified split has 3,200 training orders (342 refund requests) and 800 test
+orders (85 requests). All eight preparation cells have real saved Docker outputs.
+Review the notebook, deliberately enable `EXPORT_CONTRACT` once to save split
+membership/schema, then run its reload check. Paste section 6's printed output
+between `<!-- B2_RESULTS_START -->` and `<!-- B2_RESULTS_END -->` in the modelling
+report. Stop for review before B3. Existing contract files cannot be overwritten
+by the export helper.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_train.py
+```
 
 ## Setup
 
@@ -182,7 +205,8 @@ extremes, are retained. These are data findings, not trained-model metrics.
 
 The implementation order is Initialization → Part A → Part B → Part C → Part D
 → Part E → Part F → final verification. Each phase requires its gate and user
-authorization. No training, embedding download, agent or API is implemented yet.
+authorization. B1 clustering was trained manually by the student; no refund-risk
+model, embedding download, agent or API has been implemented yet.
 
 ### Runnable learning notebooks
 
@@ -266,7 +290,9 @@ Part A uses Docker Python **3.11.18**, NumPy **2.4.6**, and pandas **3.1.1**.
 Native verification uses Python **3.11.9** with the same library pins. All reference
 counts and the five named scenario orders match the brief despite the NumPy
 version difference. Raw data and processed tables reproduce in both tested
-environments. No model has been trained; bitwise model equality is not assumed.
+environments. B1 was trained by the student in native Python 3.11.9; its saved
+pipeline and mapping were verified without fitting in Docker. Bitwise equality
+of independently trained models across platforms is not assumed.
 
 This project is also a step-by-step learning exercise. Work on one sub-part at a
 time and provide its student-facing examples in a runnable notebook. Explain the
