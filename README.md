@@ -10,9 +10,10 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B2 preparation** — fixed split and model input schema.
-Initialization, Part A and the student's B1 segmentation run are verified.
-B2 awaits student notebook review and contract export; B3–F have not started.
+Current scope: **B3 complete** — naive baseline and student-trained logistic regression.
+Initialization, Part A and B1–B3 are verified. The student completed B3 fitting,
+evaluation and artifact export; saved predictions independently match the report.
+B4–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -52,15 +53,33 @@ Scaling remains unfitted inside the pipeline factory for later student-run
 training/CV. No model or scaler fitting is performed in this notebook.
 
 The verified split has 3,200 training orders (342 refund requests) and 800 test
-orders (85 requests). All eight preparation cells have real saved Docker outputs.
-Review the notebook, deliberately enable `EXPORT_CONTRACT` once to save split
-membership/schema, then run its reload check. Paste section 6's printed output
-between `<!-- B2_RESULTS_START -->` and `<!-- B2_RESULTS_END -->` in the modelling
-report. Stop for review before B3. Existing contract files cannot be overwritten
-by the export helper.
+orders (85 requests). The student completed all eight notebook cells in native
+Python, exported membership/schema and passed its reload checks. The measured
+results are recorded in the modelling report. Existing contract files cannot
+be overwritten by the export helper; later tasks reuse these memberships.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_train.py
+```
+
+### B3: naive baseline and manual logistic training
+
+Open `notebooks/04_part_b3_logistic_baseline.ipynb` and run its cells in order.
+It validates the saved B2 contract, measures the always-no-refund baseline
+(89.375% accuracy but zero refund recall), and shows an unfitted scaled logistic
+pipeline. **You execute the clearly marked training cell yourself.** It fits
+only X_train/y_train; evaluation uses the same X_test/y_test with threshold 0.5.
+The student completed all eight notebook cells and exported the fitted baseline.
+The assistant verified the saved model by prediction only, without fitting.
+
+The real metrics and labelled confusion matrix are recorded in
+`docs/modelling_report.md`: precision 0.900000, recall 0.211765, F1 0.342857 and
+ROC AUC 0.790111 at threshold 0.5. The intermediate fitted baseline is saved as
+`models/logistic_baseline.pkl`. Final model_v1/v2 selection belongs to later CV
+tasks. B4 implementation is the next task after the B3 commit.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_baselines.py
 ```
 
 ## Setup

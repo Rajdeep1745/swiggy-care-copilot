@@ -5,10 +5,12 @@
 The student completed the manual B1 segmentation run and recorded the measured
 K comparison, chosen K and named segment profiles below. The notebook records
 successful artifact export and reload checks. **All model fitting was performed
-manually by the student.** B1 and B2 verification passed on 9 December 2026.
+manually by the student.** B1, B2 and B3 verification passed on 9 December 2026.
 The student completed the B2 notebook run, exported split membership and the
 feature schema, and passed the notebook's reload checks. No model or scaler was
-fitted during B2. B3–B9 have not started.
+fitted during B2. The student completed B3 logistic/scaler fitting, evaluation
+and baseline export; its saved metrics and training scaler statistics were
+independently verified without refitting. B4–B9 have not started.
 
 ## B1: customer segmentation workflow
 
@@ -202,6 +204,159 @@ run preserved raw/processed/model artifact hashes and created no canonical B2
 contract files. Docker Python was 3.11.18 with NumPy 2.4.6, pandas 3.1.1 and
 scikit-learn 1.9.1. No dependencies were added. No new commit or push was made.
 
+## B3: naive baseline and logistic regression
+
+Use `notebooks/04_part_b3_logistic_baseline.ipynb`. It imports the shared helpers
+from `src/train.py` and loads the saved B2 contract. Source-table hash, feature
+order, split settings and exact manifest membership are checked before use, so
+every B3 comparison uses the same 800 test orders and 3,200 training orders.
+
+### Always-no-refund baseline — verified without fitting
+
+Test accuracy is **0.893750 (89.375%)**: 715 true negatives, zero false positives,
+85 false negatives and zero true positives. Precision, recall and F1 are all
+zero; ROC AUC is 0.5 for the constant zero scores.
+
+This accuracy is high because 715 of the 800 test orders did not request a
+refund. The baseline misses all 85 actual refund requests, so accuracy alone
+hides its failure to detect the minority class.
+
+### Logistic experiment completed by the student
+
+`make_logistic_baseline` constructs StandardScaler followed by LogisticRegression
+with L2 regularization (`l1_ratio=0.0` in the pinned scikit-learn 1.9 API), C=1.0,
+solver lbfgs, max_iter=2000, random_state=42 and no class weighting. These settings
+were fixed before evaluating the test model. `fit_logistic_baseline` is the
+explicit student-run training boundary: it fits the scaler and classifier only
+on the supplied training rows and checks feature/target row alignment.
+
+`positive_class_probabilities` selects the probability column by class label 1.
+`binary_classification_metrics` uses probability >= 0.5 for the baseline flags,
+returns labelled TN/FP/FN/TP counts, precision, recall, F1, accuracy and probability-
+based ROC AUC, and uses zero for undefined precision/recall/F1. The threshold
+remains 0.5 here; cost-based selection belongs to B6. No B4 ensembles, CV or
+tuning have been implemented or run.
+
+The student explicitly saved `models/logistic_baseline.pkl`, containing the
+fitted pipeline, feature order and recomputed test metrics, and passed the
+notebook's reload checks. The save helper refuses to overwrite an existing
+artifact. This is an intermediate working artifact, not a CV-selected
+model_v1/model_v2 or a registry entry. The assistant subsequently loaded it for
+prediction-only verification; no assistant-run fitting was performed.
+
+### Student B3 run
+
+Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1
+
+Always-no-refund test accuracy: 0.893750 (89.375%).
+
+This accuracy is high because 715 of the 800 test orders did not request a refund. The baseline misses all 85 actual refund requests, so accuracy alone hides its failure to detect the minority class.
+
+Logistic settings: L2 (l1_ratio=0.0), C=1.0, lbfgs, max_iter=2000, seed=42; threshold=0.5.
+
+### Test metrics
+
+| model               | threshold | tn  | fp  | fn  | tp  | accuracy | precision | recall   | f1       | roc_auc  |
+| ------------------- | --------- | --- | --- | --- | --- | -------- | --------- | -------- | -------- | -------- |
+| always_no_refund    | 0.500000  | 715 | 0   | 85  | 0   | 0.893750 | 0.000000  | 0.000000 | 0.000000 | 0.500000 |
+| logistic_regression | 0.500000  | 713 | 2   | 67  | 18  | 0.913750 | 0.900000  | 0.211765 | 0.342857 | 0.790111 |
+
+### Logistic confusion matrix
+
+| actual        | predicted_no_refund (0) | predicted_refund (1) |
+| ------------- | ----------------------- | -------------------- |
+| no_refund (0) | TN=713                  | FP=2                 |
+| refund (1)    | FN=67                   | TP=18                |
+
+Rows are actual classes; columns are predicted classes. ROC AUC uses positive-class probabilities.
+
+The student fitted the scaler and logistic model on training rows only; the test set was used for evaluation.
+
+### B3 verification after the student's run — 9 December 2026
+
+**Gate: PASS — B3. ML audit: PASS for the recorded B3 baseline scope.**
+
+The student's saved notebook contains all eight executed code cells, with no
+error outputs, and reports Python 3.11.9 with the pinned project library
+versions. The scaler saw 3,200 training rows and logistic regression used 23
+optimizer iterations, below max_iter=2000. The student saved the intermediate
+baseline and verified its reloaded probabilities, feature order and metrics.
+
+The assistant independently loaded the trusted saved artifact in Docker with
+scaler/K-Means/LogisticRegression fitting blocked. Its scaler mean and variance
+matched the fixed training matrix, and its feature names and settings matched
+the B2 schema and declared B3 experiment. Predictions on the saved 800-order
+holdout reproduced TN=713, FP=2, FN=67 and TP=18. Recomputed test metrics matched
+the artifact's saved values exactly and the report's values after rounding:
+accuracy 0.91375, precision 0.9, recall 0.21176470588235294, F1
+0.34285714285714286 and ROC AUC 0.790111065405183.
+
+At threshold 0.5, the model flags 20 orders, of which 18 actually requested
+refunds, but it detects only 18 of the 85 refund requests and misses 67.
+Its high precision therefore comes with low recall; this result does not
+establish that the baseline is suitable for operational use or justify changing
+the threshold before the prescribed B6 cost analysis.
+
+| Criterion   | Requirement                                                                | Evidence                                                                    | Status | Action needed                |
+| ----------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------ | ---------------------------- |
+| B.3-naive   | Actual naive accuracy and imbalance explanation                            | 715/800=89.375%; all 85 positive cases missed; explanation recorded         | PASS   | None                         |
+| B.3-input   | Same B2 membership and schema                                              | Saved source/schema/manifest validation; 36 predictors                      | PASS   | Reuse in later B experiments |
+| B.3-fit     | Scaled logistic regression fitted on training only                         | Student-run fitting; saved scaler statistics match all 3,200 training rows  | PASS   | None                         |
+| B.3-metrics | Real confusion matrix, precision, recall, F1 and probability-based ROC AUC | Saved model predictions independently reproduce reported counts and metrics | PASS   | None                         |
+
+Actual verification command:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b3_saved.py
+```
+
+The temporary prediction-only check preserved raw/processed/model artifact
+hashes. No training or full-suite rerun was performed during this report update;
+the 87-test result below is the earlier preparation run. Only the modelling
+report was edited. No new commit or push was made. This closes B3 only, not the
+Part B phase gate or authorization to begin B4.
+
+### Historical B3 preparation verification — before the student's run
+
+The following records the earlier assistant preparation checks on 9 December 2026. Its pending statuses describe that earlier snapshot, before the successful
+student run, export and independent prediction-only verification above.
+
+**Gate: PENDING — B3 manual training/results. ML audit: PASS for non-training
+preparation and metric arithmetic; fitted logistic results UNVERIFIED.**
+
+| Criterion   | Requirement                                                | Evidence                                                                             | Status  | Action needed                              |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------- | ------------------------------------------ |
+| B.3-naive   | Actual always-no-refund accuracy and imbalance explanation | 715/800=89.375%, all 85 positives missed; two-sentence explanation above             | PASS    | None                                       |
+| B.3-input   | Reuse B2 membership and schema                             | Hash/schema/manifest checks; 3,200 × 36 and 800 × 36 input matrices                  | PASS    | Reuse unchanged                            |
+| B.3-fit     | Training-only scaled logistic regression                   | Unfitted pipeline and explicit fit wrapper inspected; real fitting blocked in checks | PENDING | Student runs the marked training cell      |
+| B.3-metrics | Real confusion matrix, precision, recall, F1 and ROC AUC   | Hand-calculated fixture checks pass; no fitted logistic scores exist yet             | PENDING | Student evaluates and pastes report output |
+
+Actual verification commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b3_preparation.py
+docker compose run --rm care python -m pytest -q
+```
+
+All 8 B3 notebook code cells passed syntax parsing. Only its first 4 preparation
+cells were executed, with StandardScaler, K-Means and LogisticRegression fitting
+blocked. At that point the training cell and dependent evaluation/report/save
+cells were unexecuted, no fitted B3 artifact existed, and existing
+raw/processed/model hashes were unchanged. The student subsequently ran all
+cells in native Python and replaced the notebook outputs with that manual run.
+
+The full Docker suite passed **87 tests in 6.55 s**, without warnings: 35 Part A,
+20 B1, 11 B2 and 21 B3 cases. B3 covers metric arithmetic, threshold equality,
+invalid inputs, class-probability column selection, saved B2 contract tampering,
+unfitted settings and the training wrapper using a test double. Persistence is
+checked with a predict-only stand-in; no real logistic/scaler fitting or fitted
+artifact round trip was performed.
+
+Docker Python was 3.11.18 with NumPy 2.4.6, pandas 3.1.1 and scikit-learn 1.9.1.
+No dependencies were added. Starting commit was `afc53f2`; no new commit or push
+was made. B3 was pending at that preparation snapshot; its later verification
+is recorded above.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -217,10 +372,10 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B3–B9, all refund-risk model fitting, CV, tuning, thresholds, fairness, registry
-and inference remain pending. This document does not claim a passing Part B
-gate. Start B3 only when the student requests continuation; all model training
-will remain manual by the student.
+B4–B9 (ensembles, CV, tuning, thresholds, fairness, registry and inference)
+remain pending. This document does not claim a passing Part B gate. Start B4
+only when the student requests continuation; all model training remains manual
+by the student.
 
 ## Historical preparation verification — before the student's manual run
 
