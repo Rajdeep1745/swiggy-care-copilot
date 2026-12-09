@@ -14,7 +14,10 @@ independently verified without refitting. B3 was committed as `8bd905c` after
 87 pre-commit tests passed. The student has completed B4 ensemble fitting, CV,
 comparison graphs, assessments and export. Saved-model predictions and CV
 arithmetic were independently verified without fitting; B4 verification passed.
-B5–B9 have not started.
+B4 and comparison-graph work were committed as `5e3140f`. The student completed
+B5 searches, CV-only selection, evaluation, graphs and tuning-artifact export.
+Saved candidate scores and predictions were independently verified without
+fitting; B5 passed. B6–B9 have not started.
 
 ## B1: customer segmentation workflow
 
@@ -486,12 +489,12 @@ review to separate CV-based preference from descriptive test comparisons.
 The original student output is preserved in the notebook with an added review
 clarification. No tuned champion is selected at this stage.
 
-| Criterion    | Requirement                                                | Evidence                                                                    | Status | Action needed             |
-| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------ | ------------------------- |
-| B.4-settings | RF with OOB and CPU XGBoost, seed 42                       | Saved estimator settings and source inspected                               | PASS   | None                      |
-| B.4-CV       | Five-fold stratified training CV, fold-local preprocessing | Student-run workflow and saved fold scores; means/std independently checked | PASS   | Reuse the folds in tuning |
-| B.4-metrics  | Three-model test metrics and training/CV gaps              | Saved model predictions reproduce the table; per-model assessments recorded | PASS   | None                      |
-| B.4-evidence | Measured tables, graphs and saved intermediate models      | Executed notebook, visually checked figures, report and trusted artifact    | PASS   | Commit reviewed B4 work   |
+| Criterion    | Requirement                                                | Evidence                                                                    | Status | Action needed              |
+| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------ | -------------------------- |
+| B.4-settings | RF with OOB and CPU XGBoost, seed 42                       | Saved estimator settings and source inspected                               | PASS   | None                       |
+| B.4-CV       | Five-fold stratified training CV, fold-local preprocessing | Student-run workflow and saved fold scores; means/std independently checked | PASS   | Reuse the folds in tuning  |
+| B.4-metrics  | Three-model test metrics and training/CV gaps              | Saved model predictions reproduce the table; per-model assessments recorded | PASS   | None                       |
+| B.4-evidence | Measured tables, graphs and saved intermediate models      | Executed notebook, visually checked figures, report and trusted artifact    | PASS   | None; committed as 5e3140f |
 
 Actual review commands:
 
@@ -547,6 +550,186 @@ executed notebook, tests, fitted logistic artifact and measured report. Its
 pre-commit full suite passed 87 tests in 7.04 s. B4 changes are uncommitted;
 no push or assistant-run model training/CV was performed.
 
+## B5: bounded tuning and CV-only model selection
+
+Use `notebooks/06_part_b5_tuning.ipynb`. Preparation loads the unchanged B2
+membership/schema and the student's saved B4 untuned CV evidence. Reusable
+factories and reporting helpers are in `src/train.py`. Both search fits,
+including their final full-training refits, are run manually by the student.
+The student has completed both search fits and final refits; real results are
+recorded below. The assistant did not fit or rerun either search.
+
+### Fixed search design
+
+| Search                     | Parameter space                                              | Candidate count | Five-fold fits | Final refits |
+| -------------------------- | ------------------------------------------------------------ | --------------- | -------------- | ------------ |
+| Random Forest GridSearchCV | n_estimators 100/200/300; max_depth 4/8/None                 | 9               | 45             | 1            |
+| XGBoost RandomizedSearchCV | 3 choices each for 7 parameters; 2,187 possible combinations | 12 sampled      | 60             | 1            |
+
+The XGBoost space is: n_estimators 100/200/300, max_depth 2/3/5, learning_rate
+0.03/0.05/0.1, subsample 0.7/0.85/1.0, colsample_bytree 0.7/0.85/1.0,
+reg_lambda 1/5/10 and min_child_weight 1/5/10. All spaces are fixed before
+evaluating tuned test output. The randomized search uses n_iter=12 and seed 42.
+Its budget exceeds the small nine-candidate RF grid because its space is larger.
+
+Both searches use the same five-fold stratified training partitions (shuffle
+True, seed 42), scoring roc_auc, refit True, return_train_score True and
+error_score raise. Search workers, estimator workers and pre_dispatch are all
+one. Random Forest retains OOB scoring; XGBoost remains CPU/hist. Pipelines are
+passed whole to the searches; no test data or early-stopping eval_set is supplied.
+The total planned workload is 105 fold fits plus 2 final refits, or 107 fits.
+
+ROC AUC compares ranking across thresholds for the imbalanced refund target.
+Precision, recall and F1 are also reported because ranking does not directly
+express business cost or behavior at the fixed 0.5 reporting threshold.
+
+### Selection and reporting contracts
+
+`select_tuning_models` identifies the best untuned baseline from B4's mean
+training CV AUC and chooses the tuned champion from the two searches' best_score_
+values only. Its interface takes no test features, labels or metric table.
+Exact ties use alphabetical model name. The best untuned baseline supports later
+v1 versioning and the tuned champion supports later v2; no final version files
+or registry entries are produced in B5.
+
+If the strongest untuned baseline exceeds the tuned champion's CV AUC, the
+report must disclose that limitation while retaining the brief's requirement
+to choose the champion among tuned models. No test-based exception is allowed.
+Selecting the best among searched CV scores can also make that CV estimate
+optimistic; it is not independent validation evidence.
+
+`summarize_tuning` derives actual candidate counts from cv_results_, best_params_,
+best CV scores/std, fold-fit counts and threshold-0.5 test metrics from each
+best_estimator_. It performs prediction only after CV selection. The notebook
+also builds an untuned/tuned comparison table and accompanying graphs: CV AUC
+with fold-standard-deviation error bars, tuned test metrics, and ROC/precision–
+recall curves. No graph uses hypothetical tuned scores.
+
+The optional explicit export writes `models/tuning_results.pkl`, preserving
+fitted searches, full cv_results_, baseline CV evidence, selected model names,
+feature order and measured summary. It refuses replacement and has prediction-
+only reload checks. The student saved this artifact and passed the reload
+checks. The assistant subsequently loaded it for prediction-only verification.
+
+### Student B5 run
+
+Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; XGBoost 3.2.0
+
+Both searches used five-fold stratified training-only CV, shuffle=True, seed=42, scoring=roc_auc and one worker; test threshold=0.5.
+
+ROC AUC was chosen to compare ranking across thresholds on the imbalanced target. Precision, recall and F1 are also reported because ranking does not directly express business cost or the behavior at threshold 0.5.
+
+### Search summary
+
+| model         | search             | candidates | cv_fits | final_refits | best_params                                                                                                                                                                                         | best_cv_roc_auc | best_cv_std | threshold | test_tn | test_fp | test_fn | test_tp | test_accuracy | test_precision | test_recall | test_f1  | test_roc_auc |
+| ------------- | ------------------ | ---------- | ------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------- | --------- | ------- | ------- | ------- | ------- | ------------- | -------------- | ----------- | -------- | ------------ |
+| random_forest | GridSearchCV       | 9          | 45      | 1            | {"model__max_depth": 4, "model__n_estimators": 200}                                                                                                                                                 | 0.761813        | 0.034583    | 0.500000  | 715     | 0       | 70      | 15      | 0.912500      | 1.000000       | 0.176471    | 0.300000 | 0.776388     |
+| xgboost       | RandomizedSearchCV | 12         | 60      | 1            | {"model__colsample_bytree": 1.0, "model__learning_rate": 0.03, "model__max_depth": 2, "model__min_child_weight": 1, "model__n_estimators": 300, "model__reg_lambda": 10.0, "model__subsample": 0.7} | 0.772457        | 0.026233    | 0.500000  | 714     | 1       | 66      | 19      | 0.916250      | 0.950000       | 0.223529    | 0.361905 | 0.792793     |
+
+### Untuned and tuned comparison
+
+| model               | stage   | cv_roc_auc_mean | cv_roc_auc_std | test_precision | test_recall | test_f1  | test_roc_auc |
+| ------------------- | ------- | --------------- | -------------- | -------------- | ----------- | -------- | ------------ |
+| logistic_regression | untuned | 0.763641        | 0.024502       | 0.900000       | 0.211765    | 0.342857 | 0.790111     |
+| random_forest       | untuned | 0.738800        | 0.024461       | 0.941176       | 0.188235    | 0.313725 | 0.718963     |
+| xgboost             | untuned | 0.757526        | 0.021326       | 0.869565       | 0.235294    | 0.370370 | 0.771551     |
+| random_forest       | tuned   | 0.761813        | 0.034583       | 1.000000       | 0.176471    | 0.300000 | 0.776388     |
+| xgboost             | tuned   | 0.772457        | 0.026233       | 0.950000       | 0.223529    | 0.361905 | 0.792793     |
+
+Best untuned baseline by training CV: logistic_regression (0.763641); reserved for later v1 versioning.
+
+Tuned champion by training CV: xgboost (0.772457); reserved for later v2 versioning.
+
+Tie rule: alphabetical model name for exact CV-score ties.
+
+Test metrics were reported from best_estimator_ after CV selection and did not determine any model or hyperparameter choice. Selecting the best score among candidates makes the reported CV score optimistic; it is not an independent estimate.
+
+The student ran all search fitting and final refits manually. Comparison graphs are in notebook section 8; numerical tables remain the graded evidence.
+
+### B5 verification after the student's run — 9 December 2026
+
+**Gate: PASS — B5. ML audit: PASS for recorded tuning and CV-only selection.**
+
+The student completed the RF grid's 9 candidates/45 fold fits and XGBoost's
+12 candidates/60 fold fits, plus one full-training refit per search. The native
+Python 3.11.9 notebook records the best parameters, measured tables, all three
+comparison graphs and a successful tuning-artifact reload. All saved graphs
+were visually inspected during review; no illustrative results were used.
+
+Prediction-only Docker verification independently checked every stored
+candidate's five fold scores against mean_test_score/std_test_score, confirmed
+each best_score_/best_params_ matches its best candidate and recomputed all
+best_estimator_ test metrics. The report, search summary and saved artifact
+agree. Search/CV fits were not rerun. Saved seed, scorer, fold count, worker
+limits and final-refit settings match the specified training-only workflow.
+
+RF's best settings are max_depth=4 and n_estimators=200, with CV AUC
+0.7618131878199692. XGBoost's best settings are subsample=0.7, reg_lambda=10,
+n_estimators=300, min_child_weight=1, max_depth=2, learning_rate=0.03 and
+colsample_bytree=1.0, with CV AUC 0.7724574972977627. XGBoost is therefore the
+tuned champion by CV. The best untuned model remains logistic regression at
+CV AUC 0.7636409058652531, below the tuned champion; no worse-than-untuned
+exception is needed. Test metrics do not determine either selection.
+
+| Criterion     | Requirement                                           | Evidence                                                                             | Status | Action needed                        |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------------------------------ |
+| B.5-search    | Required grid/randomized budgets and real best params | Saved searches have 9/12 candidates, five folds and matching best candidate metadata | PASS   | None                                 |
+| B.5-selection | Choose untuned baseline and tuned champion by CV only | Saved selection recomputed from baseline CV and best_score_                          | PASS   | Carry evidence into later versioning |
+| B.5-metrics   | Actual best_estimator_ test metrics and comparison    | Prediction-only recomputation matches saved summary/report                           | PASS   | None                                 |
+| B.5-evidence  | Tables, comparison graphs and trusted artifact        | Student-run notebook, three inspected figures and tuning_results.pkl (860,953 bytes) | PASS   | Commit reviewed B5 work              |
+
+Actual review commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b5_saved.py
+docker compose run --rm care python -m pytest -q
+```
+
+The pre-commit full suite passed **103 tests in 6.73 s**, without warnings.
+No model, scaler or search fitting was performed by the assistant; protected
+raw/processed/model hashes were unchanged. This passes B5 only, not the Part B
+phase gate. The student has authorized moving to B6 after committing B5.
+
+### Historical B5 preparation verification — before the student's run
+
+The following records the earlier preparation snapshot on 9 December 2026,
+before the student's successful searches, graphs and export recorded above.
+
+**Gate: PENDING — B5 manual search results. ML audit: PASS for non-training
+search/selection/reporting contracts; fitted tuning results UNVERIFIED.**
+
+| Criterion     | Requirement                                                                | Evidence                                                                                 | Status                   | Action needed                               |
+| ------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------- |
+| B.5-search    | RF grid with at least 2 parameters × 3 values; fixed XGBoost random budget | Factories inspect to 9 RF candidates, 12 XGBoost samples from 2,187 combinations         | PASS for setup           | Student runs both search cells              |
+| B.5-CV        | Five-fold training-only CV with same scorer                                | Identical fold assignments, seed/scorer/refit/worker settings verified                   | PASS for setup           | Student performs CV/refits manually         |
+| B.5-selection | Untuned winner and tuned champion selected by CV, never test               | Stand-in tests prove test-score independence, tie rule and worse-than-untuned disclosure | PASS for selection logic | Review real selected names after manual run |
+| B.5-evidence  | Actual counts/params/CV and best_estimator_ test metrics, tables/graphs    | Metric/count fixture checks pass; notebook output cells await real searches              | PENDING                  | Student evaluates, plots and pastes report  |
+
+Actual commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b5_preparation.py
+docker compose run --rm care python -m pytest -q
+```
+
+All 11 B5 notebook code cells passed syntax parsing. Only the first 4 preparation
+cells executed, with search/model/scaler fitting blocked. Those cells have real
+saved Docker outputs; both search cells and all dependent selection/evaluation/
+graph/report/export cells remain unexecuted. Existing raw/processed/model hashes
+were unchanged; no B5 trained artifact exists.
+
+The full Docker suite passed **103 tests in 7.42 s**, with no warnings: 35 Part A,
+20 B1, 11 B2, 21 B3, 7 B4 and 9 B5 cases. B5 tests use stand-ins to verify search
+spaces, CV-only selection, exact ties, invalid/unfitted results, count/metric
+arithmetic and overwrite protection. No real search or model was fitted. The
+notebook-only plotting extension also compiled successfully in the native
+environment; its B5 graph outputs await real manual results.
+
+Docker preparation used Python 3.11.18, NumPy 2.4.6, pandas 3.1.1, scikit-learn
+1.9.1 and XGBoost 3.2.0. No dependencies were added. B4/graph changes were
+committed as `5e3140f` before B5 edits; B5 changes are uncommitted and no push
+was made. Stop before B6 until the student runs and reviews B5.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -562,10 +745,10 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B5–B9 (tuning, thresholds, interpretation, fairness, registry and inference)
-remain pending. This document does not claim a passing Part B gate. B5 is now
-authorized for preparation after the B4 commit; all model training, CV and
-search fitting remain manual by the student.
+B6–B9 (thresholds, interpretation, fairness, registry and inference) remain
+pending. This document does not claim a passing Part B gate. B6 is now
+authorized after the B5 commit; all model training, CV and search fitting
+remain manual by the student.
 
 ## Historical preparation verification — before the student's manual run
 

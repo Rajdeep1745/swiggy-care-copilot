@@ -10,10 +10,12 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B4 complete** — ensembles and training-only cross-validation.
-Initialization, Part A and B1–B4 are verified; B3 is committed as `8bd905c`.
-The student completed B4 training, CV, comparisons, graphs and artifact export.
-B5–F have not started.
+Current scope: **B5 complete** — bounded tuning and CV-only model selection.
+Initialization, Part A and B1–B4 are verified; B4/graph work is committed as
+`5e3140f`. The student completed B4 training, CV, graphs and artifact export.
+The student completed B5 searches, comparisons, graphs and tuning-artifact
+export; stored candidate arithmetic and model predictions are verified.
+B6–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -115,6 +117,32 @@ AUC (0.763641); test metrics are descriptive only. B5 follows the B4 commit.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_ensembles.py
+```
+
+### B5: manual tuning and CV-only model selection
+
+Open `notebooks/06_part_b5_tuning.ipynb`. Its four verified preparation cells
+load B2 data and B4 evidence, inspect the fixed spaces and validate shared
+training folds. **You run both marked search-fit cells yourself.** RF evaluates
+9 grid candidates and XGBoost samples 12 candidates from 2,187 combinations;
+five-fold CV plus each winner's final refit totals 107 fits.
+
+Both searches use training-only ROC AUC, seed 42 and one worker. Selection is
+made from CV before test metrics are computed. The notebook reports any case
+where the best untuned baseline still scores above the tuned champion, while
+honoring the brief's tuned-champion requirement. Threshold remains 0.5 until B6.
+
+Tables are accompanied by CV before/after, test-metric and ROC/precision–recall
+graphs. Paste section 9's printed Markdown between `<!-- B5_RESULTS_START -->`
+and `<!-- B5_RESULTS_END -->` in the modelling report, retaining the markers.
+An optional explicit save/reload preserves intermediate searches and CV
+evidence with overwrite protection. The student completed these steps; tuned
+XGBoost won by training CV AUC 0.772457. The best untuned baseline remains
+logistic regression (0.763641). Saved search arithmetic and test predictions
+independently match the report; B6 follows the B5 commit.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_tuning.py
 ```
 
 ## Setup

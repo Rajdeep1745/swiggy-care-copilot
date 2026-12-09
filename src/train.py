@@ -18,7 +18,13 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.model_selection import (
+    GridSearchCV,
+    RandomizedSearchCV,
+    StratifiedKFold,
+    cross_val_score,
+    train_test_split,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -59,6 +65,20 @@ NOMINAL_FEATURES = tuple(
 SEGMENT_FEATURES = tuple(f"segment_{label}" for label in SEGMENT_VALUES)
 MODEL_FEATURES = (*NUMERIC_FEATURES, *NOMINAL_FEATURES, *SEGMENT_FEATURES)
 BASELINE_NAMES = ("logistic_regression", "random_forest", "xgboost")
+RF_PARAMETER_GRID = {
+    "model__n_estimators": [100, 200, 300],
+    "model__max_depth": [4, 8, None],
+}
+XGB_PARAMETER_SPACE = {
+    "model__n_estimators": [100, 200, 300],
+    "model__max_depth": [2, 3, 5],
+    "model__learning_rate": [0.03, 0.05, 0.1],
+    "model__subsample": [0.7, 0.85, 1.0],
+    "model__colsample_bytree": [0.7, 0.85, 1.0],
+    "model__reg_lambda": [1.0, 5.0, 10.0],
+    "model__min_child_weight": [1, 5, 10],
+}
+XGB_SEARCH_ITERATIONS = 12
 
 
 def select_model_features(orders: pd.DataFrame) -> pd.DataFrame:
@@ -545,6 +565,177 @@ def save_baseline_comparison(
             "features": list(MODEL_FEATURES),
             "comparison": comparison,
             "cv_results": cv_results,
+        },
+        path,
+    )
+    return path
+
+
+def make_tuning_searches() -> dict[str, GridSearchCV | RandomizedSearchCV]:
+    """Create UNFITTED B5 searches; student calls fit on the fixed training set.
+
+    RF evaluates 3 × 3 = 9 candidates; XGBoost samples 12 from 3**7 settings.
+    Each uses five folds and one final best-estimator refit, all on train only.
+    """
+    models = make_baseline_models()
+    shared = {
+        "scoring": "roc_auc",
+        "refit": True,
+        "n_jobs": 1,
+        "pre_dispatch": 1,
+        "return_train_score": True,
+        "error_score": "raise",
+    }
+    return {
+        "random_forest": GridSearchCV(
+            models["random_forest"],
+            param_grid={
+                name: values.copy() for name, values in RF_PARAMETER_GRID.items()
+            },
+            cv=make_stratified_cv(),
+            **shared,
+        ),
+        "xgboost": RandomizedSearchCV(
+            models["xgboost"],
+            param_distributions={
+                name: values.copy() for name, values in XGB_PARAMETER_SPACE.items()
+            },
+            n_iter=XGB_SEARCH_ITERATIONS,
+            random_state=RANDOM_STATE,
+            cv=make_stratified_cv(),
+            **shared,
+        ),
+    }
+
+
+def _validate_fitted_searches(searches: dict) -> None:
+    if set(searches) != set(BASELINE_NAMES[1:]):
+        raise ValueError("Expected both Random Forest and XGBoost searches")
+    for search in searches.values():
+        required = (
+            "best_score_",
+            "best_estimator_",
+            "best_params_",
+            "cv_results_",
+            "best_index_",
+            "n_splits_",
+        )
+        if not all(hasattr(search, name) for name in required):
+            raise ValueError("Run both search fits manually before reading results")
+        if not np.isfinite(search.best_score_) or not 0 <= search.best_score_ <= 1:
+            raise ValueError("Best CV ROC AUC must be finite and in [0, 1]")
+
+
+def _best_cv_name(scores: dict[str, float]) -> str:
+    """Use descending CV score, then alphabetical model name for exact ties."""
+    if not scores or not all(
+        np.isfinite(value) and 0 <= value <= 1 for value in scores.values()
+    ):
+        raise ValueError("CV scores must be finite ROC AUC values in [0, 1]")
+    return min(scores, key=lambda name: (-scores[name], name))
+
+
+def select_tuning_models(baseline_cv: pd.DataFrame, searches: dict) -> dict:
+    """Identify the untuned v1 candidate and tuned champion using ONLY train CV.
+
+    No test features, labels or metrics are accepted. The champion is chosen
+    from the two tuned models even if the best untuned model scores higher.
+    These names support B9 versioning; no final version files are created here.
+    """
+    _validate_fitted_searches(searches)
+    require_columns(baseline_cv, ("model", "cv_roc_auc_mean"))
+    if not baseline_cv["model"].is_unique or set(baseline_cv["model"]) != set(
+        BASELINE_NAMES
+    ):
+        raise ValueError("Baseline CV must contain exactly the three untuned models")
+    baseline_scores = dict(
+        zip(baseline_cv["model"], baseline_cv["cv_roc_auc_mean"].astype(float))
+    )
+    tuned_scores = {
+        name: float(search.best_score_) for name, search in searches.items()
+    }
+    best_untuned = _best_cv_name(baseline_scores)
+    champion = _best_cv_name(tuned_scores)
+    return {
+        "best_untuned": best_untuned,
+        "best_untuned_cv_auc": baseline_scores[best_untuned],
+        "tuned_champion": champion,
+        "tuned_champion_cv_auc": tuned_scores[champion],
+        "untuned_exceeds_tuned": baseline_scores[best_untuned] > tuned_scores[champion],
+        "tie_rule": "alphabetical model name for exact CV-score ties",
+        "selection_metric": "five-fold training ROC AUC",
+    }
+
+
+def summarize_tuning(
+    searches: dict, test_features: pd.DataFrame, test_target: pd.Series
+) -> pd.DataFrame:
+    """Report real search counts, CV winners and best_estimator_ test metrics.
+
+    This function predicts only. Model/hyperparameter selection has already
+    occurred through training CV; test output cannot change either winner.
+    """
+    _validate_fitted_searches(searches)
+    rows = []
+    for name in BASELINE_NAMES[1:]:
+        search = searches[name]
+        probabilities = positive_class_probabilities(
+            search.best_estimator_, test_features
+        )
+        metrics = binary_classification_metrics(test_target, probabilities)
+        candidates = len(search.cv_results_["params"])
+        rows.append(
+            {
+                "model": name,
+                "search": (
+                    "GridSearchCV" if name == "random_forest" else "RandomizedSearchCV"
+                ),
+                "candidates": candidates,
+                "cv_fits": candidates * int(search.n_splits_),
+                "final_refits": 1,
+                "best_params": json.dumps(search.best_params_, sort_keys=True),
+                "best_cv_roc_auc": float(search.best_score_),
+                "best_cv_std": float(
+                    search.cv_results_["std_test_score"][search.best_index_]
+                ),
+                "threshold": metrics["threshold"],
+                **{
+                    f"test_{key}": value
+                    for key, value in metrics.items()
+                    if key != "threshold"
+                },
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def save_tuning_results(
+    searches: dict,
+    baseline_cv: pd.DataFrame,
+    summary: pd.DataFrame,
+    root: str | Path = PROJECT_ROOT,
+) -> Path:
+    """Explicitly save fitted searches and CV selection evidence; never fit."""
+    selection = select_tuning_models(baseline_cv, searches)
+    require_columns(summary, ("model",))
+    if not summary["model"].is_unique or set(summary["model"]) != set(
+        BASELINE_NAMES[1:]
+    ):
+        raise ValueError("Tuning summary must contain exactly the two tuned models")
+    root = Path(root)
+    if not root.is_absolute():
+        root = PROJECT_ROOT / root
+    path = root / "models/tuning_results.pkl"
+    if path.exists():
+        raise FileExistsError("Tuning results already exist; inspect before replacing")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(
+        {
+            "searches": searches,
+            "baseline_cv": baseline_cv,
+            "summary": summary,
+            "selection": selection,
+            "features": list(MODEL_FEATURES),
         },
         path,
     )

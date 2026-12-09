@@ -19,12 +19,16 @@ MODEL_LABELS = {
     "logistic_regression": "Logistic regression",
     "random_forest": "Random Forest",
     "xgboost": "XGBoost",
+    "tuned_random_forest": "Tuned Random Forest",
+    "tuned_xgboost": "Tuned XGBoost",
 }
 MODEL_COLORS = {
     "always_no_refund": "#6b7280",
     "logistic_regression": "#2563eb",
     "random_forest": "#0f766e",
     "xgboost": "#b45309",
+    "tuned_random_forest": "#0f766e",
+    "tuned_xgboost": "#b45309",
 }
 
 
@@ -191,5 +195,58 @@ def plot_auc_comparison(comparison: pd.DataFrame) -> Figure:
     axis.set_ylabel("ROC AUC")
     axis.set_title("Training, cross-validation and test ranking")
     axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3, frameon=False)
+    _style_axis(axis)
+    return figure
+
+
+def plot_tuning_cv(baseline_cv: pd.DataFrame, tuned_summary: pd.DataFrame) -> Figure:
+    """Compare actual untuned/tuned training CV scores; bars show fold std."""
+    names = tuned_summary["model"].tolist()
+    baseline = baseline_cv.set_index("model").loc[names]
+    figure, axis = plt.subplots(figsize=(8.5, 4.8), layout="constrained")
+    positions = np.arange(len(names))
+    for offset, values, errors, label, color in (
+        (
+            -1,
+            baseline["cv_roc_auc_mean"],
+            baseline["cv_roc_auc_std"],
+            "Untuned CV mean ± std",
+            "#6b7280",
+        ),
+        (
+            1,
+            tuned_summary["best_cv_roc_auc"],
+            tuned_summary["best_cv_std"],
+            "Tuned CV mean ± std",
+            "#0f766e",
+        ),
+    ):
+        bars = axis.bar(
+            positions + offset * 0.18,
+            values,
+            width=0.36,
+            yerr=errors,
+            capsize=4,
+            color=color,
+            label=label,
+        )
+        axis.bar_label(bars, fmt="%.3f", padding=14, fontsize=9)
+    best = baseline_cv.sort_values(
+        ["cv_roc_auc_mean", "model"], ascending=[False, True]
+    ).iloc[0]
+    axis.axhline(
+        float(best["cv_roc_auc_mean"]),
+        linestyle="--",
+        color=MODEL_COLORS.get(best["model"], "#2563eb"),
+        label=f"Best untuned: {MODEL_LABELS.get(best['model'], best['model'])}",
+    )
+    axis.set_xticks(positions, [MODEL_LABELS.get(name, name) for name in names])
+    axis.set_ylim(0, 1.12)
+    axis.set_yticks(np.linspace(0, 1, 6))
+    axis.set_ylabel("Mean training CV ROC AUC")
+    axis.set_title("Untuned versus tuned CV performance (fold std, not CI)")
+    axis.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.1), frameon=False, fontsize=9
+    )
     _style_axis(axis)
     return figure
