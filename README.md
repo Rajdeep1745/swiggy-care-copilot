@@ -10,9 +10,35 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **Part A** — raw-data provenance, audit, EDA, cleaning and features.
-Initialization is verified. Parts B–F have not started. Part A evidence is in
+Current scope: **B1 preparation** — customer segmentation code and a manual
+learning notebook. Initialization and Part A are verified. B1 training and
+measured results await the student's manual run; B2–F have not started. Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
+
+### B1: manual learning workflow
+
+Open `notebooks/02_part_b1_customer_segmentation.ipynb` with the pinned project
+kernel and run its cells in order. `src/segments.py` validates one row per
+customer, compares K=2–6, fits your chosen scaler/K-Means pipeline, profiles the
+groups and supports explicit export. Imports perform no training or file writes.
+
+All model fitting, including clustering and scaler fitting, is run manually by
+the student. Inspect inertia and silhouette before entering K and a 2–4 sentence
+justification; name each segment from its measured profile. Copy the printed
+Markdown tables and actual environment versions into `docs/modelling_report.md`.
+The notebook's export switch defaults to off and refuses to replace saved B1
+artifacts. After deliberate export, run the reload checks and save your notebook
+outputs. B1 remains pending until these steps are reviewed; do not start B2 yet.
+
+To check the B1 data contracts without training:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_segments.py
+```
+
+These tests forbid real scaler/K-Means fitting and use test doubles for candidate
+orchestration. They do not establish clustering quality or trained-artifact
+reproducibility. Full measured verification follows the student's manual run.
 
 ## Setup
 
