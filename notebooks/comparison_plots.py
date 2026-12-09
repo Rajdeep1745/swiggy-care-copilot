@@ -1,0 +1,195 @@
+"""Notebook-only plots from measured tables and predictions; never fit models."""
+
+from collections.abc import Mapping, Sequence
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.figure import Figure
+from sklearn.metrics import (
+    average_precision_score,
+    confusion_matrix,
+    precision_recall_curve,
+    roc_auc_score,
+    roc_curve,
+)
+
+MODEL_LABELS = {
+    "always_no_refund": "Always no refund",
+    "logistic_regression": "Logistic regression",
+    "random_forest": "Random Forest",
+    "xgboost": "XGBoost",
+}
+MODEL_COLORS = {
+    "always_no_refund": "#6b7280",
+    "logistic_regression": "#2563eb",
+    "random_forest": "#0f766e",
+    "xgboost": "#b45309",
+}
+
+
+def _style_axis(axis: plt.Axes, *, grid: bool = True) -> None:
+    for side in ("top", "right"):
+        axis.spines[side].set_visible(False)
+    axis.set_axisbelow(True)
+    if grid:
+        axis.grid(axis="y", alpha=0.18)
+
+
+def plot_metric_comparison(
+    table: pd.DataFrame, columns: Sequence[str], *, title: str
+) -> Figure:
+    """Compare actual metric values on a shared zero-to-one score scale."""
+    values = table[list(columns)].to_numpy(dtype=float)
+    if not np.isfinite(values).all() or ((values < 0) | (values > 1)).any():
+        raise ValueError("Comparison metrics must be finite values in [0, 1]")
+    figure, axis = plt.subplots(figsize=(10, 4.6), layout="constrained")
+    positions = np.arange(len(columns))
+    width = 0.78 / len(table)
+    for index, (_, row) in enumerate(table.iterrows()):
+        name = row["model"]
+        bars = axis.bar(
+            positions + (index - (len(table) - 1) / 2) * width,
+            row[list(columns)].to_numpy(dtype=float),
+            width=width,
+            label=MODEL_LABELS.get(name, name),
+            color=MODEL_COLORS.get(name),
+        )
+        axis.bar_label(bars, fmt="%.3f", padding=3, fontsize=8)
+    metric_labels = {
+        "accuracy": "Accuracy",
+        "precision": "Precision",
+        "recall": "Recall",
+        "f1": "F1",
+        "roc_auc": "ROC AUC",
+    }
+    labels = [metric_labels.get(name.removeprefix("test_"), name) for name in columns]
+    axis.set_xticks(positions, labels)
+    axis.set_ylim(0, 1.12)
+    axis.set_yticks(np.linspace(0, 1, 6))
+    axis.set_ylabel("Score (higher is better)")
+    axis.set_title(title, pad=14)
+    axis.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=len(table), frameon=False
+    )
+    _style_axis(axis)
+    return figure
+
+
+def plot_confusion_comparison(
+    target: np.ndarray, scores: Mapping[str, np.ndarray], *, threshold: float = 0.5
+) -> Figure:
+    """Show labelled raw confusion counts with a shared colour scale."""
+    matrices = {
+        name: confusion_matrix(target, np.asarray(values) >= threshold, labels=[0, 1])
+        for name, values in scores.items()
+    }
+    figure, axes = plt.subplots(
+        1,
+        len(matrices),
+        figsize=(4.5 * len(matrices), 4),
+        layout="constrained",
+        squeeze=False,
+    )
+    maximum = max(int(matrix.max()) for matrix in matrices.values())
+    image = None
+    for axis, (name, matrix) in zip(axes.flat, matrices.items()):
+        image = axis.imshow(matrix, cmap="Blues", vmin=0, vmax=maximum)
+        for (row, column), value in np.ndenumerate(matrix):
+            tag = (("TN", "FP"), ("FN", "TP"))[row][column]
+            axis.text(
+                column,
+                row,
+                f"{tag} = {value}",
+                ha="center",
+                va="center",
+                color="white" if value > maximum / 2 else "#111827",
+                fontsize=12,
+            )
+        axis.set_xticks([0, 1], ["No refund", "Refund"])
+        axis.set_yticks([0, 1], ["No refund", "Refund"])
+        axis.set_xlabel("Predicted class")
+        axis.set_ylabel("Actual class")
+        axis.set_title(MODEL_LABELS.get(name, name))
+    figure.colorbar(
+        image, ax=list(axes.flat), shrink=0.8, label="Order count (same scale)"
+    )
+    figure.suptitle(f"Test confusion matrices at threshold {threshold:g}")
+    return figure
+
+
+def plot_roc_and_precision_recall(
+    target: np.ndarray, scores: Mapping[str, np.ndarray]
+) -> Figure:
+    """Plot actual probability ranking; reference lines use the same holdout."""
+    figure, (roc_axis, pr_axis) = plt.subplots(
+        1, 2, figsize=(11, 4.6), layout="constrained"
+    )
+    for name, values in scores.items():
+        label = MODEL_LABELS.get(name, name)
+        color = MODEL_COLORS.get(name)
+        false_positive, true_positive, _ = roc_curve(target, values)
+        precision, recall, _ = precision_recall_curve(target, values)
+        auc = roc_auc_score(target, values)
+        ap = average_precision_score(target, values)
+        roc_axis.plot(
+            false_positive, true_positive, color=color, label=f"{label}: AUC {auc:.3f}"
+        )
+        pr_axis.step(
+            recall, precision, where="post", color=color, label=f"{label}: AP {ap:.3f}"
+        )
+    roc_axis.plot(
+        [0, 1], [0, 1], linestyle="--", color="#9ca3af", label="Chance ranking"
+    )
+    prevalence = float(np.mean(target))
+    pr_axis.axhline(
+        prevalence,
+        linestyle="--",
+        color="#9ca3af",
+        label=f"Refund prevalence: {prevalence:.3f}",
+    )
+    roc_axis.set(
+        xlabel="False positive rate",
+        ylabel="True positive rate (recall)",
+        title="Test ROC curves",
+    )
+    pr_axis.set(
+        xlabel="Recall", ylabel="Precision", title="Test precision–recall curves"
+    )
+    for axis in (roc_axis, pr_axis):
+        axis.set(xlim=(0, 1), ylim=(0, 1.04))
+        _style_axis(axis)
+    roc_axis.legend(loc="lower right", fontsize=8, framealpha=0.95)
+    pr_axis.legend(loc="upper right", fontsize=8, framealpha=0.95)
+    return figure
+
+
+def plot_auc_comparison(comparison: pd.DataFrame) -> Figure:
+    """Compare measured training/CV/test AUC; CV error bars are fold std, not CI."""
+    figure, axis = plt.subplots(figsize=(9, 4.8), layout="constrained")
+    positions = np.arange(len(comparison))
+    for offset, column, label, color in (
+        (-1, "train_roc_auc", "Training", "#2563eb"),
+        (0, "cv_roc_auc_mean", "CV mean ± fold std", "#b45309"),
+        (1, "test_roc_auc", "Test", "#0f766e"),
+    ):
+        bars = axis.bar(
+            positions + offset * 0.24,
+            comparison[column],
+            width=0.24,
+            yerr=comparison["cv_roc_auc_std"] if offset == 0 else None,
+            capsize=4,
+            color=color,
+            label=label,
+        )
+        axis.bar_label(bars, fmt="%.3f", padding=12 if offset == 0 else 3, fontsize=9)
+    axis.set_xticks(
+        positions, [MODEL_LABELS.get(name, name) for name in comparison["model"]]
+    )
+    axis.set_ylim(0, 1.12)
+    axis.set_yticks(np.linspace(0, 1, 6))
+    axis.set_ylabel("ROC AUC")
+    axis.set_title("Training, cross-validation and test ranking")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=3, frameon=False)
+    _style_axis(axis)
+    return figure

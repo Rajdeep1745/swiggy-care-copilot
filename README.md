@@ -10,10 +10,10 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B3 complete** — naive baseline and student-trained logistic regression.
-Initialization, Part A and B1–B3 are verified. The student completed B3 fitting,
-evaluation and artifact export; saved predictions independently match the report.
-B4–F have not started.
+Current scope: **B4 complete** — ensembles and training-only cross-validation.
+Initialization, Part A and B1–B4 are verified; B3 is committed as `8bd905c`.
+The student completed B4 training, CV, comparisons, graphs and artifact export.
+B5–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -76,10 +76,45 @@ The real metrics and labelled confusion matrix are recorded in
 `docs/modelling_report.md`: precision 0.900000, recall 0.211765, F1 0.342857 and
 ROC AUC 0.790111 at threshold 0.5. The intermediate fitted baseline is saved as
 `models/logistic_baseline.pkl`. Final model_v1/v2 selection belongs to later CV
-tasks. B4 implementation is the next task after the B3 commit.
+tasks. B4 preparation is described below.
+
+B3 section 5a now adds metric bars, paired confusion matrices and ROC/precision–
+recall curves alongside the tables. To view the existing results without
+retraining, run the notebook setup cell and section 5a; it can load the saved
+baseline directly. Its three graph figures are also saved in the notebook.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_baselines.py
+```
+
+### B4: ensemble comparison and manual cross-validation
+
+Open `notebooks/05_part_b4_ensembles_and_cv.ipynb`. Its first four cells validate
+B2 memberships, load and verify the fitted B3 logistic model, inspect untuned
+RF/XGBoost settings and show five stratified training folds. These preparation
+cells were verified without fitting. The student subsequently completed the
+manual run with real saved outputs, including the three comparison graphs.
+
+**You run both marked training cells yourself:** the first fits Random Forest
+and CPU XGBoost on the training set, and the second performs 15 fresh CV fits
+(three models × five folds). Logistic scaling remains inside the cloned pipeline;
+RF/XGBoost use passthrough. CV and estimators each use one worker. No tuning or
+test-based model selection occurs here.
+
+B4 section 6a adds test metric bars, training/CV/test AUC comparisons and
+ROC/precision–recall curves. CV error bars show fold standard deviation, not
+confidence intervals. The graphs use only actual results from your manual run.
+
+Review the comparison, enter an overfitting assessment for each model, and paste
+section 8's output between `<!-- B4_RESULTS_START -->` and `<!-- B4_RESULTS_END -->`
+in `docs/modelling_report.md`. An optional explicit save preserves intermediate
+models and CV evidence with overwrite protection and a reload check. The student
+has completed these steps; saved predictions and CV arithmetic independently
+match the report. Logistic regression has the highest untuned mean training CV
+AUC (0.763641); test metrics are descriptive only. B5 follows the B4 commit.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_ensembles.py
 ```
 
 ## Setup
@@ -224,8 +259,8 @@ extremes, are retained. These are data findings, not trained-model metrics.
 
 The implementation order is Initialization → Part A → Part B → Part C → Part D
 → Part E → Part F → final verification. Each phase requires its gate and user
-authorization. B1 clustering was trained manually by the student; no refund-risk
-model, embedding download, agent or API has been implemented yet.
+authorization. B1 clustering and the B3 logistic baseline were trained manually
+by the student; no embedding download, agent or API has been implemented yet.
 
 ### Runnable learning notebooks
 
@@ -244,7 +279,10 @@ fresh native environment, install the separately approved optional requirements:
 .\.venv\Scripts\python.exe -m pip install -r notebooks/requirements.txt
 ```
 
-This file includes the existing runtime pins and `ipykernel==6.30.1`. The main
+This file includes the existing runtime pins, `ipykernel==6.30.1` and the approved
+notebook-only `matplotlib==3.10.8`. Matplotlib is installed in the native .venv;
+it is not added to the Docker/runtime requirements. Graph helpers live in
+`notebooks/comparison_plots.py`. The main
 runtime requirements and Docker setup are unchanged. Select `.venv` as the kernel;
 the notebook's setup cell displays the actual Python/NumPy/pandas versions.
 Future phases proceed one sub-part at a time with matching runnable examples.
@@ -318,6 +356,11 @@ time and provide its student-facing examples in a runnable notebook. Explain the
 overall purpose, working and output interpretation concisely; assume theory and
 Git are understood. Give theory or line-by-line explanations only when asked.
 Let the student run and review the notebook before implementing the next sub-part.
+From B3 onward, every comparison of results or models should include appropriate
+graphs alongside its measured table. Keep graphs in notebooks as learning aids;
+the graded Markdown reports retain the full numerical tables and explanations.
+Graphs must use saved predictions or actual run outputs and must never trigger
+model fitting. This preference does not authorize advancing a sub-part.
 Keep reusable logic in `src/`, automated tests in `tests/`, and graded reports in
 `docs/`; notebooks contain explanation/demo code only.
 

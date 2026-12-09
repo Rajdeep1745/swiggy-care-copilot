@@ -10,7 +10,11 @@ The student completed the B2 notebook run, exported split membership and the
 feature schema, and passed the notebook's reload checks. No model or scaler was
 fitted during B2. The student completed B3 logistic/scaler fitting, evaluation
 and baseline export; its saved metrics and training scaler statistics were
-independently verified without refitting. B4–B9 have not started.
+independently verified without refitting. B3 was committed as `8bd905c` after
+87 pre-commit tests passed. The student has completed B4 ensemble fitting, CV,
+comparison graphs, assessments and export. Saved-model predictions and CV
+arithmetic were independently verified without fitting; B4 verification passed.
+B5–B9 have not started.
 
 ## B1: customer segmentation workflow
 
@@ -234,8 +238,8 @@ on the supplied training rows and checks feature/target row alignment.
 `binary_classification_metrics` uses probability >= 0.5 for the baseline flags,
 returns labelled TN/FP/FN/TP counts, precision, recall, F1, accuracy and probability-
 based ROC AUC, and uses zero for undefined precision/recall/F1. The threshold
-remains 0.5 here; cost-based selection belongs to B6. No B4 ensembles, CV or
-tuning have been implemented or run.
+remains 0.5 here; cost-based selection belongs to B6. The student subsequently
+completed B4 ensemble/CV fitting below. Tuning is not implemented yet.
 
 The student explicitly saved `models/logistic_baseline.pkl`, containing the
 fitted pipeline, feature order and recomputed test metrics, and passed the
@@ -316,6 +320,23 @@ the 87-test result below is the earlier preparation run. Only the modelling
 report was edited. No new commit or push was made. This closes B3 only, not the
 Part B phase gate or authorization to begin B4.
 
+### B3 comparison graphs — 9 December 2026
+
+At the student's request, notebook section 5a now shows grouped test metric
+bars, the two confusion matrices with a shared count scale, and ROC/precision–
+recall curves. All are derived from the fixed holdout and existing saved B3
+pipeline, without refitting. The metric table and labelled confusion table above
+remain the required grading evidence; notebook graphs are optional learning aids.
+
+Matplotlib 3.10.8 was explicitly approved as a separately pinned notebook-only
+dependency and installed in the native .venv. Docker/runtime requirements were
+not changed. Shared helpers are in `notebooks/comparison_plots.py`. Three B3
+figures were rendered from saved predictions, visually inspected and saved as
+notebook outputs. All model/scaler fitting was blocked during that verification;
+raw/processed/model artifact hashes were unchanged. Native `pip check` reported
+no broken requirements. No new model training or automated test code was added
+for this visualization change.
+
 ### Historical B3 preparation verification — before the student's run
 
 The following records the earlier assistant preparation checks on 9 December 2026. Its pending statuses describe that earlier snapshot, before the successful
@@ -357,6 +378,175 @@ No dependencies were added. Starting commit was `afc53f2`; no new commit or push
 was made. B3 was pending at that preparation snapshot; its later verification
 is recorded above.
 
+## B4: ensemble baselines and stratified cross-validation
+
+Use `notebooks/05_part_b4_ensembles_and_cv.ipynb`. It imports shared helpers from
+`src/train.py`, validates the saved B2 split/schema and reuses the student's
+fitted B3 logistic pipeline. Its logistic settings are checked against the fresh
+CV specification. No full-training logistic refit is required in B4; CV uses
+fresh clones of the same pipeline configuration.
+
+### Fixed untuned model specifications
+
+| Model               | Preprocessing                  | Fixed settings                                                                                                                                                 |
+| ------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logistic regression | StandardScaler inside pipeline | B3 L2 baseline: C=1.0, l1_ratio=0.0, lbfgs, max_iter=2000, seed=42                                                                                             |
+| Random Forest       | Passthrough                    | 200 trees, max_depth=None, min_samples_leaf=1, max_features=sqrt, bootstrap=True, oob_score=True, seed=42, n_jobs=1                                            |
+| XGBoost             | Passthrough                    | 200 trees, max_depth=3, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8, reg_lambda=1.0, binary:logistic, logloss, hist, device=cpu, seed=42, n_jobs=1 |
+
+These starting settings were fixed before examining ensemble test results. Tree
+models do not require scaling; logistic scaling stays inside its pipeline.
+Factories construct unfitted objects and make no network calls.
+
+### Student-run fitting and evaluation workflow
+
+`fit_ensemble_baselines` explicitly fits Random Forest and XGBoost on X_train
+and y_train only. `cross_validate_baselines` is also a training function: it
+runs 15 fresh fits, 3 models × 5 training folds, with StratifiedKFold(n_splits=5,
+shuffle=True, random_state=42), scoring=roc_auc and error_score=raise. All models
+reuse identical folds. Entire pipelines are cloned, so logistic scaling is
+fitted inside each training fold. Both CV and estimator workers are limited to
+one; CV standard deviation uses ddof=0.
+
+`compare_baselines` performs prediction only. It reports each fitted model's
+test confusion counts, accuracy, precision, recall, F1 and probability-based
+ROC AUC at threshold 0.5, plus training ROC AUC, CV AUC mean/std and the training
+minus mean CV gap. The student must assess that gap for each model and record
+whether it suggests overfitting, with the measured magnitude. No model,
+hyperparameter or threshold is selected from test performance in B4.
+
+The optional explicit export writes `models/baseline_comparison.pkl`, containing
+the three intermediate models, ordered feature names, measured comparison and
+CV results. The helper refuses replacement; the notebook includes prediction-
+only reload checks. This does not create final model_v1/v2 or registry entries.
+The student exported this artifact and passed the notebook's reload checks.
+
+Notebook section 6a adds graphs alongside the comparison table: grouped test
+metrics, training/CV/test AUC with CV fold-standard-deviation error bars, and
+ROC/precision–recall curves. This cell performs prediction only after the
+student's manual fitting and CV. The student executed it with real B4 results;
+all three saved figures were visually inspected during review. No illustrative
+ensemble scores or CV values were substituted to produce graphs. From B3 onward,
+comparison graphs supplement the measured tables rather than replacing them.
+
+### Student B4 run
+
+Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; XGBoost 3.2.0
+
+Test threshold=0.5. Five-fold stratified training-only CV: shuffle=True, random_state=42, scoring=roc_auc, std ddof=0; all workers=1.
+
+### Fold scores
+
+| model               | fold_1   | fold_2   | fold_3   | fold_4   | fold_5   | cv_roc_auc_mean | cv_roc_auc_std |
+| ------------------- | -------- | -------- | -------- | -------- | -------- | --------------- | -------------- |
+| logistic_regression | 0.782497 | 0.769128 | 0.715652 | 0.779563 | 0.771365 | 0.763641        | 0.024502       |
+| random_forest       | 0.758214 | 0.738135 | 0.704314 | 0.772177 | 0.721160 | 0.738800        | 0.024461       |
+| xgboost             | 0.787845 | 0.764603 | 0.721745 | 0.760121 | 0.753319 | 0.757526        | 0.021326       |
+
+### Three-model comparison
+
+| model               | threshold | test_tn | test_fp | test_fn | test_tp | test_accuracy | test_precision | test_recall | test_f1  | test_roc_auc | train_roc_auc | cv_roc_auc_mean | cv_roc_auc_std | train_minus_cv_auc |
+| ------------------- | --------- | ------- | ------- | ------- | ------- | ------------- | -------------- | ----------- | -------- | ------------ | ------------- | --------------- | -------------- | ------------------ |
+| logistic_regression | 0.500000  | 713     | 2       | 67      | 18      | 0.913750      | 0.900000       | 0.211765    | 0.342857 | 0.790111     | 0.786664      | 0.763641        | 0.024502       | 0.023023           |
+| random_forest       | 0.500000  | 714     | 1       | 69      | 16      | 0.912500      | 0.941176       | 0.188235    | 0.313725 | 0.718963     | 1.000000      | 0.738800        | 0.024461       | 0.261200           |
+| xgboost             | 0.500000  | 712     | 3       | 65      | 20      | 0.915000      | 0.869565       | 0.235294    | 0.370370 | 0.771551     | 0.912769      | 0.757526        | 0.021326       | 0.155242           |
+
+### Training versus CV assessment
+
+- logistic_regression: training AUC 0.786664, mean CV AUC 0.763641, gap 0.023023. The modest gap is similar in magnitude to the 0.024502 fold standard deviation and suggests limited training optimism. It is the strongest untuned baseline because its mean training CV AUC is highest; test AUC is not used for this preference.
+- random_forest: training AUC 1.000000, mean CV AUC 0.738800, gap 0.261200. This large gap, far exceeding its 0.024461 fold standard deviation, suggests severe overfitting. Its test recall, F1 and AUC are descriptive results, not reasons for model selection or rejection.
+- xgboost: training AUC 0.912769, mean CV AUC 0.757526, gap 0.155242. This substantial gap exceeds its 0.021326 fold standard deviation and suggests overfitting worth investigating through training-only CV tuning in B5. Its higher test recall and F1 at threshold 0.5 are descriptive and do not determine selection.
+
+Random Forest OOB accuracy: 0.904375.
+
+The student ran all ensemble fitting and CV manually. No model or hyperparameter was selected using test performance.
+
+### B4 verification after the student's run — 9 December 2026
+
+**Gate: PASS — B4. ML audit: PASS for the recorded B4 baseline scope.**
+
+The student's native Python 3.11.9 notebook records both ensemble fits, all
+15 CV fits, measured tables and the successful comparison-artifact reload.
+The saved artifact contains all three fitted pipelines, the ordered feature
+schema, exact five-fold scores and the measured comparison. Its size is
+9,753,758 bytes. All three saved comparison graphs were visually inspected.
+
+Prediction-only Docker verification reproduced every comparison value from
+the saved full-training models. Independently recomputing the five stored
+fold scores' means and population standard deviations matched the CV table;
+training-minus-CV differences also matched. The CV fits themselves were not
+rerun, in accordance with the student's manual-training requirement. The
+source workflow uses the same five training-only folds and clones complete
+pipelines. No raw, processed or model artifact was overwritten during audit.
+
+The Random Forest OOB accuracy is 0.904375. The best untuned baseline by mean
+training CV ROC AUC is logistic regression (0.763641); its test metrics played
+no role in that identification. The report's assessments were clarified during
+review to separate CV-based preference from descriptive test comparisons.
+The original student output is preserved in the notebook with an added review
+clarification. No tuned champion is selected at this stage.
+
+| Criterion    | Requirement                                                | Evidence                                                                    | Status | Action needed             |
+| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------ | ------------------------- |
+| B.4-settings | RF with OOB and CPU XGBoost, seed 42                       | Saved estimator settings and source inspected                               | PASS   | None                      |
+| B.4-CV       | Five-fold stratified training CV, fold-local preprocessing | Student-run workflow and saved fold scores; means/std independently checked | PASS   | Reuse the folds in tuning |
+| B.4-metrics  | Three-model test metrics and training/CV gaps              | Saved model predictions reproduce the table; per-model assessments recorded | PASS   | None                      |
+| B.4-evidence | Measured tables, graphs and saved intermediate models      | Executed notebook, visually checked figures, report and trusted artifact    | PASS   | Commit reviewed B4 work   |
+
+Actual review commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b4_saved.py
+docker compose run --rm care python -m pytest -q
+```
+
+The pre-commit full suite passed **94 tests in 7.09 s**, without warnings.
+Checks performed no real model/scaler fitting. This passes B4 only, not the
+Part B phase gate. The student has requested B5 preparation after the commit;
+all B5 search fitting will remain manual.
+
+### Historical B4 preparation verification — before the student's run
+
+The following describes the earlier preparation snapshot on 9 December 2026,
+before the student's successful training, CV, graphs and export recorded above.
+
+**Gate: PENDING — B4 manual ensemble/CV results. ML audit: PASS for non-training
+configuration and reporting arithmetic; trained ensemble/CV results UNVERIFIED.**
+
+| Criterion         | Requirement                                              | Evidence                                                                                   | Status                   | Action needed                                        |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------ | ---------------------------------------------------- |
+| B.4-settings      | Seeded RF with OOB and CPU XGBoost                       | Factory settings inspected/tested; no estimator fitted                                     | PASS for construction    | Student fits the ensembles                           |
+| B.4-folds         | Five stratified training-only folds shared across models | Five disjoint folds, each 2,560 fitting/640 validation rows; 68 or 69 validation positives | PASS for partitions      | Student executes CV                                  |
+| B.4-preprocessing | Scaling learned inside each CV fold                      | Entire pipeline passed to CV; verified with a scoring stand-in                             | PASS for orchestration   | Verify measured output after manual CV               |
+| B.4-comparison    | All three test metrics, CV mean/std and train/CV gaps    | Hand-calculated prediction/reporting fixture passes                                        | PENDING for real results | Student runs comparison and writes three assessments |
+
+Actual commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b4_preparation.py
+docker compose run --rm care python -m pytest -q
+```
+
+All 10 B4 notebook code cells passed syntax parsing. Only the first 4 preparation
+cells were executed, with scaler, logistic, RF, XGBoost and K-Means fitting
+blocked. These cells have actual saved Docker outputs; ensemble fitting, CV
+and all dependent cells remain unexecuted. The saved B3 logistic test metrics
+still agree; protected raw/processed/model hashes were unchanged.
+
+The full Docker suite passed **94 tests in 6.98 s**, without warnings: 35 Part A,
+20 B1, 11 B2, 21 B3 and 7 B4 cases. B4 tests cover unfitted CPU/seed/OOB settings,
+repeatable stratified folds, CV pipeline/scorer/worker arguments using a stand-in,
+explicit ensemble-fit orchestration, small-class rejection, comparison/gap
+arithmetic and temporary export guards. They do not fit real estimators or
+establish ensemble performance. No dependency was added. Docker preparation
+used Python 3.11.18, NumPy 2.4.6, pandas 3.1.1, scikit-learn 1.9.1 and XGBoost
+3.2.0.
+
+B3 was committed at the start of this task as `8bd905c`, including its source,
+executed notebook, tests, fitted logistic artifact and measured report. Its
+pre-commit full suite passed 87 tests in 7.04 s. B4 changes are uncommitted;
+no push or assistant-run model training/CV was performed.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -372,10 +562,10 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B4–B9 (ensembles, CV, tuning, thresholds, fairness, registry and inference)
-remain pending. This document does not claim a passing Part B gate. Start B4
-only when the student requests continuation; all model training remains manual
-by the student.
+B5–B9 (tuning, thresholds, interpretation, fairness, registry and inference)
+remain pending. This document does not claim a passing Part B gate. B5 is now
+authorized for preparation after the B4 commit; all model training, CV and
+search fitting remain manual by the student.
 
 ## Historical preparation verification — before the student's manual run
 

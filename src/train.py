@@ -8,6 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -17,7 +18,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -57,6 +58,7 @@ NOMINAL_FEATURES = tuple(
 )
 SEGMENT_FEATURES = tuple(f"segment_{label}" for label in SEGMENT_VALUES)
 MODEL_FEATURES = (*NUMERIC_FEATURES, *NOMINAL_FEATURES, *SEGMENT_FEATURES)
+BASELINE_NAMES = ("logistic_regression", "random_forest", "xgboost")
 
 
 def select_model_features(orders: pd.DataFrame) -> pd.DataFrame:
@@ -287,12 +289,7 @@ def fit_logistic_baseline(features: pd.DataFrame, target: pd.Series) -> Pipeline
     Pass only X_train/y_train obtained from the fixed B2 membership. Importing
     or constructing the pipeline never invokes this training function.
     """
-    _validate_model_matrix(features)
-    labels = _binary_target(target)
-    if len(labels) != len(features) or set(labels) != {0, 1}:
-        raise ValueError("Training inputs need matching lengths and both classes")
-    if isinstance(target, pd.Series) and not features.index.equals(target.index):
-        raise ValueError("Training feature and target row indexes must agree")
+    labels = _training_labels(features, target)
     model = make_logistic_baseline()
     model.fit(features, labels)
     return model
@@ -372,6 +369,183 @@ def save_logistic_baseline(
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(
         {"pipeline": model, "features": list(MODEL_FEATURES), "test_metrics": metrics},
+        path,
+    )
+    return path
+
+
+def _training_labels(features: pd.DataFrame, target: pd.Series) -> np.ndarray:
+    """Validate the shared student-run training/CV input contract."""
+    _validate_model_matrix(features)
+    labels = _binary_target(target)
+    if len(labels) != len(features) or set(labels) != {0, 1}:
+        raise ValueError("Training inputs need matching lengths and both classes")
+    if isinstance(target, pd.Series) and not features.index.equals(target.index):
+        raise ValueError("Training feature and target row indexes must agree")
+    return labels
+
+
+def make_baseline_models() -> dict[str, Pipeline]:
+    """Construct three UNFITTED baselines with fixed settings and bounded CPU use."""
+    from xgboost import XGBClassifier
+
+    forest = RandomForestClassifier(
+        n_estimators=200,
+        max_depth=None,
+        min_samples_leaf=1,
+        max_features="sqrt",
+        bootstrap=True,
+        oob_score=True,
+        random_state=RANDOM_STATE,
+        n_jobs=1,
+    )
+    boosted = XGBClassifier(
+        n_estimators=200,
+        max_depth=3,
+        learning_rate=0.05,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        reg_lambda=1.0,
+        objective="binary:logistic",
+        eval_metric="logloss",
+        tree_method="hist",
+        device="cpu",
+        random_state=RANDOM_STATE,
+        n_jobs=1,
+    )
+    return {
+        "logistic_regression": make_logistic_baseline(),
+        "random_forest": build_model_pipeline(forest, scale=False),
+        "xgboost": build_model_pipeline(boosted, scale=False),
+    }
+
+
+def make_stratified_cv() -> StratifiedKFold:
+    """Return identical, reproducible five-fold training partitions for all models."""
+    return StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+
+
+def fit_ensemble_baselines(
+    features: pd.DataFrame, target: pd.Series
+) -> dict[str, Pipeline]:
+    """TRAINING: student fits the fixed RF/XGBoost baselines on training rows only."""
+    labels = _training_labels(features, target)
+    specifications = make_baseline_models()
+    fitted = {}
+    for name in BASELINE_NAMES[1:]:
+        model = specifications[name]
+        model.fit(features, labels)
+        fitted[name] = model
+    return fitted
+
+
+def cross_validate_baselines(features: pd.DataFrame, target: pd.Series) -> pd.DataFrame:
+    """TRAINING: student runs 15 fresh fits on training data (3 models × 5 folds).
+
+    cross_val_score clones each entire pipeline, so logistic scaling is learned
+    inside each fold. Test data is never passed here. Fold and estimator workers
+    are both limited to one. Standard deviation uses ddof=0.
+    """
+    labels = _training_labels(features, target)
+    if np.bincount(labels, minlength=2).min() < 5:
+        raise ValueError("Five-fold stratification needs at least five rows per class")
+    rows = []
+    for name, specification in make_baseline_models().items():
+        scores = cross_val_score(
+            specification,
+            features,
+            labels,
+            cv=make_stratified_cv(),
+            scoring="roc_auc",
+            n_jobs=1,
+            error_score="raise",
+        )
+        rows.append(
+            {
+                "model": name,
+                **{
+                    f"fold_{index}": float(score)
+                    for index, score in enumerate(scores, 1)
+                },
+                "cv_roc_auc_mean": float(np.mean(scores)),
+                "cv_roc_auc_std": float(np.std(scores, ddof=0)),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def compare_baselines(
+    fitted: dict[str, Pipeline],
+    cv_results: pd.DataFrame,
+    train_features: pd.DataFrame,
+    train_target: pd.Series,
+    test_features: pd.DataFrame,
+    test_target: pd.Series,
+) -> pd.DataFrame:
+    """Compare fitted baselines and CV evidence without any additional fitting."""
+    if set(fitted) != set(BASELINE_NAMES):
+        raise ValueError("Comparison requires all three named baseline models")
+    require_columns(cv_results, ("model", "cv_roc_auc_mean", "cv_roc_auc_std"))
+    if not cv_results["model"].is_unique or set(cv_results["model"]) != set(
+        BASELINE_NAMES
+    ):
+        raise ValueError("CV results must contain exactly one row per baseline")
+    cv_by_model = cv_results.set_index("model")
+    rows = []
+    for name in BASELINE_NAMES:
+        train_scores = positive_class_probabilities(fitted[name], train_features)
+        test_scores = positive_class_probabilities(fitted[name], test_features)
+        training = binary_classification_metrics(train_target, train_scores)
+        metrics = binary_classification_metrics(test_target, test_scores)
+        cv_mean = float(cv_by_model.loc[name, "cv_roc_auc_mean"])
+        cv_std = float(cv_by_model.loc[name, "cv_roc_auc_std"])
+        rows.append(
+            {
+                "model": name,
+                "threshold": metrics["threshold"],
+                **{
+                    f"test_{key}": value
+                    for key, value in metrics.items()
+                    if key != "threshold"
+                },
+                "train_roc_auc": training["roc_auc"],
+                "cv_roc_auc_mean": cv_mean,
+                "cv_roc_auc_std": cv_std,
+                "train_minus_cv_auc": training["roc_auc"] - cv_mean,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def save_baseline_comparison(
+    fitted: dict[str, Pipeline],
+    comparison: pd.DataFrame,
+    cv_results: pd.DataFrame,
+    root: str | Path = PROJECT_ROOT,
+) -> Path:
+    """Explicitly save intermediate B4 models and measured tables; never fit."""
+    if set(fitted) != set(BASELINE_NAMES):
+        raise ValueError("Export requires all three named baseline models")
+    for table in (comparison, cv_results):
+        require_columns(table, ("model",))
+        if not table["model"].is_unique or set(table["model"]) != set(BASELINE_NAMES):
+            raise ValueError("Export tables must contain exactly one row per baseline")
+    root = Path(root)
+    if not root.is_absolute():
+        root = PROJECT_ROOT / root
+    path = root / "models/baseline_comparison.pkl"
+    if path.exists():
+        raise FileExistsError(
+            "Baseline comparison already exists; inspect before replacing"
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(
+        {
+            "models": fitted,
+            "features": list(MODEL_FEATURES),
+            "comparison": comparison,
+            "cv_results": cv_results,
+        },
         path,
     )
     return path
