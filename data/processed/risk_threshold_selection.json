@@ -1,0 +1,76 @@
+{
+  "champion": "xgboost",
+  "source": "models/tuning_results.pkl",
+  "false_positive_cost_inr": 15,
+  "false_negative_cost_inr": 120,
+  "flag_rule": "positive-class probability >= threshold",
+  "selected_threshold": 0.2,
+  "total_cost_inr": 6465,
+  "tied_thresholds": [
+    0.2
+  ],
+  "tie_rule": "choose the lower threshold among equal minimum costs",
+  "selection_scope": "test-set threshold selection required by the brief; may yield optimistic estimates",
+  "cost_table": [
+    {
+      "threshold": 0.2,
+      "tn": 644,
+      "fp": 71,
+      "fn": 45,
+      "tp": 40,
+      "accuracy": 0.855,
+      "precision": 0.36036036036036034,
+      "recall": 0.47058823529411764,
+      "f1": 0.40816326530612246,
+      "roc_auc": 0.7927930892636774,
+      "fp_cost_inr": 1065,
+      "fn_cost_inr": 5400,
+      "total_cost_inr": 6465
+    },
+    {
+      "threshold": 0.3,
+      "tn": 687,
+      "fp": 28,
+      "fn": 57,
+      "tp": 28,
+      "accuracy": 0.89375,
+      "precision": 0.5,
+      "recall": 0.32941176470588235,
+      "f1": 0.3971631205673759,
+      "roc_auc": 0.7927930892636774,
+      "fp_cost_inr": 420,
+      "fn_cost_inr": 6840,
+      "total_cost_inr": 7260
+    },
+    {
+      "threshold": 0.4,
+      "tn": 706,
+      "fp": 9,
+      "fn": 61,
+      "tp": 24,
+      "accuracy": 0.9125,
+      "precision": 0.7272727272727273,
+      "recall": 0.2823529411764706,
+      "f1": 0.4067796610169492,
+      "roc_auc": 0.7927930892636774,
+      "fp_cost_inr": 135,
+      "fn_cost_inr": 7320,
+      "total_cost_inr": 7455
+    },
+    {
+      "threshold": 0.5,
+      "tn": 714,
+      "fp": 1,
+      "fn": 66,
+      "tp": 19,
+      "accuracy": 0.91625,
+      "precision": 0.95,
+      "recall": 0.2235294117647059,
+      "f1": 0.3619047619047619,
+      "roc_auc": 0.7927930892636774,
+      "fp_cost_inr": 15,
+      "fn_cost_inr": 7920,
+      "total_cost_inr": 7935
+    }
+  ]
+}

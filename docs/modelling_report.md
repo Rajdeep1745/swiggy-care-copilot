@@ -17,7 +17,10 @@ arithmetic were independently verified without fitting; B4 verification passed.
 B4 and comparison-graph work were committed as `5e3140f`. The student completed
 B5 searches, CV-only selection, evaluation, graphs and tuning-artifact export.
 Saved candidate scores and predictions were independently verified without
-fitting; B5 passed. B6–B9 have not started.
+fitting; B5 passed and was committed as `3534ac5`. The student completed the B6
+notebook run, recorded the measured threshold table and exported/reloaded its
+evidence JSON. Threshold 0.2 and its INR 6,465 cost match the serving constant.
+B7–B9 have not started and are not authorized by this documentation/commit task.
 
 ## B1: customer segmentation workflow
 
@@ -676,7 +679,7 @@ exception is needed. Test metrics do not determine either selection.
 | B.5-search    | Required grid/randomized budgets and real best params | Saved searches have 9/12 candidates, five folds and matching best candidate metadata | PASS   | None                                 |
 | B.5-selection | Choose untuned baseline and tuned champion by CV only | Saved selection recomputed from baseline CV and best_score_                          | PASS   | Carry evidence into later versioning |
 | B.5-metrics   | Actual best_estimator_ test metrics and comparison    | Prediction-only recomputation matches saved summary/report                           | PASS   | None                                 |
-| B.5-evidence  | Tables, comparison graphs and trusted artifact        | Student-run notebook, three inspected figures and tuning_results.pkl (860,953 bytes) | PASS   | Commit reviewed B5 work              |
+| B.5-evidence  | Tables, comparison graphs and trusted artifact        | Student-run notebook, three inspected figures and tuning_results.pkl (860,953 bytes) | PASS   | None; committed as 3534ac5           |
 
 Actual review commands:
 
@@ -730,6 +733,166 @@ Docker preparation used Python 3.11.18, NumPy 2.4.6, pandas 3.1.1, scikit-learn
 committed as `5e3140f` before B5 edits; B5 changes are uncommitted and no push
 was made. Stop before B6 until the student runs and reviews B5.
 
+## B6: business-cost threshold
+
+Use `notebooks/07_part_b6_business_threshold.ipynb`. This sub-part performs no
+model, scaler, CV or search fitting. It loads the trusted B5 artifact, verifies
+the CV-only champion selection and unchanged B2 membership/schema, then scores
+the same 800 test orders once. The selected model remains tuned XGBoost.
+
+### Verified threshold comparison
+
+The flag rule is positive-class probability >= threshold. False positives cost
+INR 15 and false negatives cost INR 120 under the assignment's hypothetical
+business model; total cost is `15*FP + 120*FN`.
+
+| threshold | TN  | FP  | FN  | TP  | precision | recall   | F1       | FP cost INR | FN cost INR | total cost INR |
+| --------- | --- | --- | --- | --- | --------- | -------- | -------- | ----------- | ----------- | -------------- |
+| 0.2       | 644 | 71  | 45  | 40  | 0.360360  | 0.470588 | 0.408163 | 1065        | 5400        | 6465           |
+| 0.3       | 687 | 28  | 57  | 28  | 0.500000  | 0.329412 | 0.397163 | 420         | 6840        | 7260           |
+| 0.4       | 706 | 9   | 61  | 24  | 0.727273  | 0.282353 | 0.406780 | 135         | 7320        | 7455           |
+| 0.5       | 714 | 1   | 66  | 19  | 0.950000  | 0.223529 | 0.361905 | 15          | 7920        | 7935           |
+
+`RISK_THRESHOLD = 0.2` is defined in `src/predict.py` because it has the lowest
+measured cost among the four prescribed thresholds, INR 6,465. There is no
+minimum-cost tie in this run. The predefined rule for any exact tie is to choose
+the lower threshold and report all tied values. The calculated cost is INR
+1,470 below the threshold-0.5 cost, under this fixed cost model.
+
+At 0.2, the model identifies 40 of 85 actual refund requests rather than 19 at
+0.5, but false positives rise from 1 to 71. This trade-off lowers assignment
+cost because each missed refund is priced eight times as highly as a false
+positive. It does not demonstrate actual causal prevention or real financial
+savings. ROC AUC remains unchanged because probability ranking is unchanged.
+
+**Threshold choice was explicitly made on the test set as required by the
+assignment and may yield optimistic performance estimates.** No extra threshold,
+model or hyperparameter was selected from this analysis. Risk flags require
+human review and do not automatically approve refunds or reject customers.
+
+### Code, graphs and optional evidence
+
+`threshold_cost_table` uses measured probabilities and the four fixed thresholds.
+`select_risk_threshold` validates the grid, integer counts/costs and exact cost
+formula before choosing the minimum, with the documented tie rule. Notebook
+graphs accompany the table: stacked FP/FN cost components, precision/recall/F1
+and underlying FP/FN counts. Both figures were visually inspected.
+
+The optional explicit export creates
+`data/processed/risk_threshold_selection.json`, with the measured table,
+champion name, cost assumptions, selected threshold and tie rule. The student
+completed the explicit export and passed the notebook's reload checks. Export
+refuses to replace existing evidence. The serving constant is set from measured
+evidence; B9 will add reusable prediction interfaces, so those functions are
+not implemented here.
+
+### Student B6 run
+
+Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1
+
+Champion: xgboost, selected by B5 training CV; test orders: 800.
+
+| threshold | tn  | fp  | fn  | tp  | accuracy | precision | recall   | f1       | roc_auc  | fp_cost_inr | fn_cost_inr | total_cost_inr |
+| --------- | --- | --- | --- | --- | -------- | --------- | -------- | -------- | -------- | ----------- | ----------- | -------------- |
+| 0.200000  | 644 | 71  | 45  | 40  | 0.855000 | 0.360360  | 0.470588 | 0.408163 | 0.792793 | 1065        | 5400        | 6465           |
+| 0.300000  | 687 | 28  | 57  | 28  | 0.893750 | 0.500000  | 0.329412 | 0.397163 | 0.792793 | 420         | 6840        | 7260           |
+| 0.400000  | 706 | 9   | 61  | 24  | 0.912500 | 0.727273  | 0.282353 | 0.406780 | 0.792793 | 135         | 7320        | 7455           |
+| 0.500000  | 714 | 1   | 66  | 19  | 0.916250 | 0.950000  | 0.223529 | 0.361905 | 0.792793 | 15          | 7920        | 7935           |
+
+RISK_THRESHOLD = 0.2; minimum cost among the four prescribed thresholds = INR 6465.
+
+Minimum-cost thresholds: [0.2]; tie rule: choose the lower threshold among equal minimum costs.
+
+Cost reduction relative to threshold 0.5: INR 1470.
+
+Threshold choice was explicitly made on the test set as required by the assignment and may produce optimistic performance estimates. No model, hyperparameter or additional threshold was selected using this analysis.
+
+Risk flags require human review; this synthetic analysis does not approve refunds or reject customers automatically. The cost and metric graphs are in notebook section 4.
+
+### B6 completion verification — 10 December 2026
+
+**Gate: PASS — B6. ML audit: PASS for the recorded threshold analysis.**
+
+The student completed the native notebook run, pasted its measured output,
+exported `data/processed/risk_threshold_selection.json` and passed the saved
+evidence reload checks. The notebook has actual table/graph outputs and no
+error outputs. Its recorded environment is Python 3.11.9 with the pinned project
+library versions; no model fitting is part of B6.
+
+Prediction-only Docker verification independently reproduced the evidence JSON's
+full cost table from the saved B5 champion and fixed holdout. The selected
+champion name, FP/FN cost assumptions, no-tie outcome and `RISK_THRESHOLD = 0.2`
+all agree. The minimum is INR 6,465 among the prescribed four thresholds; its
+calculated reduction versus threshold 0.5 is INR 1,470. The test-selection
+limitation and human-review rule remain recorded above. Existing raw, processed
+and model artifacts were hash-checked unchanged during this verification.
+
+| Criterion      | Requirement                                                   | Evidence                                                                  | Status | Action needed               |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- | ------ | --------------------------- |
+| B.6-table      | Four thresholds, actual confusion metrics and cost arithmetic | Saved JSON and report match independently reproduced champion predictions | PASS   | None                        |
+| B.6-choice     | Minimum cost and deterministic tie handling                   | 0.2 uniquely minimizes cost; exact ties prefer lower threshold in tests   | PASS   | None                        |
+| B.6-constant   | Serving constant agrees with measured minimum                 | src/predict.py and saved threshold evidence agree                         | PASS   | Reuse in later inference    |
+| B.6-evidence   | Student report, graphs and exported metadata                  | Executed notebook, two graph figures, report and protected JSON export    | PASS   | Include in requested commit |
+| B.6-disclosure | Disclose test-set selection and require oversight             | Report and notebook explain optimism and human review                     | PASS   | Retain in final model card  |
+
+Actual commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b6_saved.py
+docker compose run --rm care python -m pytest -q
+```
+
+Docker initially could not run because its Linux engine was stopped. The user
+started Docker and requested keeping checks there; no native fallback was used
+for this review. The full suite then passed **112 tests in 7.82 s**, without
+warnings. All new B6 checks block model/scaler/search fitting. Formatting and
+Git whitespace checks also passed. No tests were added or changed during this
+documentation review.
+
+The user requested documentation updates and committing all current B6 work
+only. B7 is not started; this does not claim the whole Part B gate is complete.
+No model training or remote push was performed.
+
+### Historical B6 evaluation verification — 9 December 2026
+
+The following describes the earlier assistant evaluation snapshot, before the
+student's subsequent report run/export and the completion review above.
+
+**Gate: PENDING — B6 student review. ML audit: PASS for measured threshold
+arithmetic, graph inputs and serving configuration.**
+
+| Criterion      | Requirement                                                  | Evidence                                                                 | Status | Action needed                |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ | ------ | ---------------------------- |
+| B.6-table      | Four prescribed thresholds, counts, metrics and actual costs | Table above; native/Docker arithmetic agrees                             | PASS   | Student reviews table/graphs |
+| B.6-choice     | Minimum-cost threshold with deterministic tie rule           | 0.2 uniquely minimizes cost at INR 6,465; tie behavior tested separately | PASS   | None for configuration       |
+| B.6-constant   | RISK_THRESHOLD matches measured minimum                      | src/predict.py constant checked against saved champion predictions       | PASS   | Reuse in later inference     |
+| B.6-disclosure | Test-selection limitation and human oversight                | Explicit explanation above and notebook report output                    | PASS   | Retain in final model card   |
+
+Actual commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/measure_b6_thresholds.py
+.\.venv\Scripts\python.exe .cache/verify_b6_notebook.py
+docker compose run --rm care python -m pytest -q
+```
+
+All 8 B6 code cells executed successfully in the approved native notebook
+environment, Python 3.11.9, with Matplotlib 3.10.8, NumPy 2.4.6, pandas 3.1.1
+and scikit-learn 1.9.1. Two actual graph figures are saved in the notebook.
+Model/scaler/search fitting was blocked during notebook verification, existing
+raw/processed/model hashes were unchanged and canonical evidence export was off.
+
+The full Docker suite passed **112 tests in 7.66 s**, without warnings: 35 Part A,
+20 B1, 11 B2, 21 B3, 7 B4, 9 B5 and 9 B6 cases. B6 covers hand-calculated costs,
+threshold equality, lower-threshold ties, invalid grids/counts/costs, actual
+champion/configuration agreement and temporary evidence export guards. No real
+model fitting occurred. No dependencies were added.
+
+B5 was committed as `3534ac5` after its 103-test pre-commit run. This paragraph
+describes the 9 December preparation snapshot, when B6 changes were uncommitted
+and optional export was still off. The student's subsequent run/export and
+10 December documentation review are recorded separately below.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -745,10 +908,10 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B6–B9 (thresholds, interpretation, fairness, registry and inference) remain
-pending. This document does not claim a passing Part B gate. B6 is now
-authorized after the B5 commit; all model training, CV and search fitting
-remain manual by the student.
+B7–B9 (interpretation, fairness, registry and inference) remain pending. This
+document does not claim a passing Part B phase gate. The user requested updating
+documentation and committing B6 only; no B7 work is started. All model training,
+CV and search fitting remain manual by the student.
 
 ## Historical preparation verification — before the student's manual run
 

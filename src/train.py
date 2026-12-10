@@ -79,6 +79,9 @@ XGB_PARAMETER_SPACE = {
     "model__min_child_weight": [1, 5, 10],
 }
 XGB_SEARCH_ITERATIONS = 12
+RISK_THRESHOLDS = (0.2, 0.3, 0.4, 0.5)
+FALSE_POSITIVE_COST_INR = 15
+FALSE_NEGATIVE_COST_INR = 120
 
 
 def select_model_features(orders: pd.DataFrame) -> pd.DataFrame:
@@ -739,4 +742,93 @@ def save_tuning_results(
         },
         path,
     )
+    return path
+
+
+def threshold_cost_table(
+    target: pd.Series | np.ndarray, probabilities: np.ndarray
+) -> pd.DataFrame:
+    """Evaluate the four prescribed thresholds; no fitting or extra threshold search.
+
+    Per the brief, this uses the champion's fixed holdout scores. Threshold
+    selection on this test set is an explicit exception and may be optimistic.
+    """
+    rows = []
+    for threshold in RISK_THRESHOLDS:
+        metrics = binary_classification_metrics(target, probabilities, threshold)
+        positive_cost = FALSE_POSITIVE_COST_INR * metrics["fp"]
+        negative_cost = FALSE_NEGATIVE_COST_INR * metrics["fn"]
+        rows.append(
+            {
+                **metrics,
+                "fp_cost_inr": positive_cost,
+                "fn_cost_inr": negative_cost,
+                "total_cost_inr": positive_cost + negative_cost,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def select_risk_threshold(table: pd.DataFrame) -> dict:
+    """Choose minimum measured cost, preferring the lower threshold in a tie."""
+    require_columns(table, ("threshold", "fp", "fn", "total_cost_inr"))
+    if (
+        len(table) != len(RISK_THRESHOLDS)
+        or not table["threshold"].is_unique
+        or set(table["threshold"]) != set(RISK_THRESHOLDS)
+    ):
+        raise ValueError("Cost table must cover exactly thresholds 0.2, 0.3, 0.4, 0.5")
+    counts = table[["fp", "fn", "total_cost_inr"]].to_numpy(dtype=float)
+    if (
+        not np.isfinite(counts).all()
+        or (counts < 0).any()
+        or not (counts == np.floor(counts)).all()
+    ):
+        raise ValueError(
+            "Confusion counts and costs must be finite nonnegative integers"
+        )
+    expected = (
+        counts[:, 0] * FALSE_POSITIVE_COST_INR + counts[:, 1] * FALSE_NEGATIVE_COST_INR
+    )
+    if not np.array_equal(expected, counts[:, 2]):
+        raise ValueError("Cost must equal INR 15*FP + INR 120*FN")
+    minimum = int(counts[:, 2].min())
+    tied = sorted(
+        table.loc[counts[:, 2] == minimum, "threshold"].astype(float).tolist()
+    )
+    return {
+        "selected_threshold": tied[0],
+        "total_cost_inr": minimum,
+        "tied_thresholds": tied,
+        "tie_rule": "choose the lower threshold among equal minimum costs",
+        "selection_scope": "test-set threshold selection required by the brief; may yield optimistic estimates",
+    }
+
+
+def save_threshold_selection(
+    table: pd.DataFrame, champion: str, root: str | Path = PROJECT_ROOT
+) -> Path:
+    """Explicitly export measured B6 evidence without fitting or replacing files."""
+    if champion not in BASELINE_NAMES[1:]:
+        raise ValueError("Threshold evidence must refer to a B5 tuned champion")
+    selection = select_risk_threshold(table)
+    root = Path(root)
+    if not root.is_absolute():
+        root = PROJECT_ROOT / root
+    path = root / "data/processed/risk_threshold_selection.json"
+    if path.exists():
+        raise FileExistsError(
+            "Threshold evidence already exists; inspect before replacing"
+        )
+    payload = {
+        "champion": champion,
+        "source": "models/tuning_results.pkl",
+        "false_positive_cost_inr": FALSE_POSITIVE_COST_INR,
+        "false_negative_cost_inr": FALSE_NEGATIVE_COST_INR,
+        "flag_rule": "positive-class probability >= threshold",
+        **selection,
+        "cost_table": table.to_dict(orient="records"),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path

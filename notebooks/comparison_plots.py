@@ -250,3 +250,75 @@ def plot_tuning_cv(baseline_cv: pd.DataFrame, tuned_summary: pd.DataFrame) -> Fi
     )
     _style_axis(axis)
     return figure
+
+
+def plot_threshold_costs(table: pd.DataFrame, selected: float) -> Figure:
+    """Show actual FP/FN cost components for the prescribed threshold comparison."""
+    figure, axis = plt.subplots(figsize=(9, 4.6), layout="constrained")
+    positions = np.arange(len(table))
+    axis.bar(
+        positions, table["fp_cost_inr"], color="#2563eb", label="False-positive cost"
+    )
+    axis.bar(
+        positions,
+        table["fn_cost_inr"],
+        bottom=table["fp_cost_inr"],
+        color="#b45309",
+        label="Missed-refund cost",
+    )
+    maximum = float(table["total_cost_inr"].max())
+    for position, value in zip(positions, table["total_cost_inr"]):
+        axis.text(
+            position, value + maximum * 0.02, f"{value:,.0f}", ha="center", va="bottom"
+        )
+    axis.set_xticks(
+        positions,
+        [
+            f"{threshold:g}" + ("\nselected" if threshold == selected else "")
+            for threshold in table["threshold"]
+        ],
+    )
+    axis.set_ylim(0, max(1.0, maximum * 1.18))
+    axis.set_xlabel("Risk threshold")
+    axis.set_ylabel("Total test cost (INR)")
+    axis.set_title("Threshold costs: FP × INR 15 + FN × INR 120")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, frameon=False)
+    _style_axis(axis)
+    return figure
+
+
+def plot_threshold_tradeoffs(table: pd.DataFrame, selected: float) -> Figure:
+    """Pair measured metric changes with FP/FN counts; do not fit or select."""
+    figure, (metrics_axis, counts_axis) = plt.subplots(
+        1, 2, figsize=(11, 4.6), layout="constrained"
+    )
+    for column, label, color in (
+        ("precision", "Precision", "#2563eb"),
+        ("recall", "Recall", "#0f766e"),
+        ("f1", "F1", "#b45309"),
+    ):
+        metrics_axis.plot(
+            table["threshold"], table[column], marker="o", color=color, label=label
+        )
+    for column, label, color in (
+        ("fp", "False positives", "#2563eb"),
+        ("fn", "Missed refunds (FN)", "#b45309"),
+    ):
+        counts_axis.plot(
+            table["threshold"], table[column], marker="o", color=color, label=label
+        )
+    for axis in (metrics_axis, counts_axis):
+        axis.axvline(selected, color="#9ca3af", linestyle="--", linewidth=1)
+        axis.set_xticks(table["threshold"])
+        axis.set_xlabel("Risk threshold")
+        axis.legend(
+            loc="upper center", bbox_to_anchor=(0.5, -0.14), ncols=2, frameon=False
+        )
+        _style_axis(axis)
+    metrics_axis.set_ylim(0, 1.05)
+    metrics_axis.set_ylabel("Score")
+    metrics_axis.set_title("Precision, recall and F1")
+    counts_axis.set_ylim(bottom=0)
+    counts_axis.set_ylabel("Test orders")
+    counts_axis.set_title("False positives and missed refunds")
+    return figure

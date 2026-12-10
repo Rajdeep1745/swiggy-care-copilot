@@ -10,12 +10,14 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B5 complete** — bounded tuning and CV-only model selection.
+Current scope: **B6 complete** — measured business-cost threshold.
 Initialization, Part A and B1–B4 are verified; B4/graph work is committed as
 `5e3140f`. The student completed B4 training, CV, graphs and artifact export.
 The student completed B5 searches, comparisons, graphs and tuning-artifact
 export; stored candidate arithmetic and model predictions are verified.
-B6–F have not started.
+B5 is committed as `3534ac5`. The student completed the B6 notebook, recorded
+its table/graphs and exported/reloaded threshold evidence without model fitting.
+B7–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -143,6 +145,30 @@ independently match the report; B6 follows the B5 commit.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_tuning.py
+```
+
+### B6: cost-based operating threshold — no training
+
+Open `notebooks/07_part_b6_business_threshold.ipynb`. All eight cells have real
+verified outputs, using the saved tuned XGBoost champion and fixed B2 holdout.
+There are no training/search calls. Compare thresholds 0.2/0.3/0.4/0.5 with
+FP cost INR 15 and FN cost INR 120; the table and two figures show both costs
+and precision/recall trade-offs.
+
+The measured minimum among these four choices is **threshold 0.2**, cost
+**INR 6,465**, with no tie. `src/predict.py` defines `RISK_THRESHOLD = 0.2` from
+that evidence; exact ties would prefer the lower threshold. This choice is made
+on the test set per the assignment and may give optimistic estimates. Flags
+require human review, never automatic refund rejection.
+
+The student's section 5 output is recorded in the modelling report. Exported
+evidence is in `data/processed/risk_threshold_selection.json`; its table,
+champion and threshold agree with the notebook's reload checks. Export is
+protected from replacement and does not alter a model. B7 remains pending a
+separate continuation request. Prediction interfaces are implemented in B9.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_thresholds.py
 ```
 
 ## Setup
