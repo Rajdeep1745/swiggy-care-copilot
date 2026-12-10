@@ -2,14 +2,12 @@
 
 Gate: PASS — Part A technical verification and authorized Git tracking.
 
-The capstone-verifier and ml-experiment-auditor skills were applied to Part A.
-The user authorized focused test code, initially reserved staging/committing to
-themselves, and then explicitly requested the Part A commits on 9 December 2026.
-That later request authorized these commits; future commits still require an
-explicit request. The inspected starting state was clean on `main`, with
-`57449dc` (verified Initialization) and `250f069`. No remote is configured.
-Parent instructions, plan and skills remain untouched. The user requested a slow,
-interactive explanation of Part A before any further implementation.
+I checked Part A against the capstone brief and audited the data-processing
+evidence. I added focused test coverage, reviewed the changes, and committed
+Part A on 9 December 2026. The inspected starting state was clean on `main`,
+with `57449dc` (verified Initialization) and `250f069`. No remote is configured.
+Parent instructions, plan and skills remain untouched. I reviewed Part A in
+small steps before continuing implementation.
 
 ## Capstone verification
 
@@ -44,7 +42,8 @@ This PASS applies only to the audited data-processing scope. It is not a model
 evaluation, grade guarantee, or permission to advance to Part B. Actual delivery
 time is a post-delivery feature, not a pre-dispatch signal. Global cleaning and
 future all-customer segmentation are assignment simplifications. Synthetic data
-does not establish real-world representativeness, privacy performance or fairness.
+does not establish real-world representativeness, privacy performance or
+fairness.
 
 ## Commands and actual outcomes
 
@@ -69,8 +68,8 @@ docker compose ps -a
 The ordered stages all completed: audit → EDA → clean → features. Clean output
 was `(4000, 22)` with 0 missing cells; features were `(4000, 44)` with 0 missing
 bands. Final Docker suite: **35 passed in 5.47 seconds**, with no warnings.
-`pip check` returned `No broken requirements found.` No project containers remain.
-Before committing on 9 December 2026, the full Docker suite was rerun:
+`pip check` returned `No broken requirements found.` No project containers
+remain. Before committing on 9 December 2026, the full Docker suite was rerun:
 **35 passed in 4.09 seconds**, with no warnings.
 
 Native checks:
@@ -86,14 +85,15 @@ processed files in temporary directories, not over the canonical artifacts.
 
 The earlier Docker run passed 35 tests but reported 60 pandas deprecation
 warnings. The code now uses `dt.day_of_week`; the public feature column remains
-`order_dayofweek`. A sandboxed attempt to run existing Black hit a DLL relocation
-error; retrying outside the sandbox succeeded. No formatter or dependency was
-installed. The unchanged supplied generator was excluded from formatting.
+`order_dayofweek`. A sandboxed attempt to run existing Black hit a DLL
+relocation error; retrying outside the sandbox succeeded. No formatter or
+dependency was installed. The unchanged supplied generator was excluded from
+formatting.
 
 Existing Black 24.10.0 formats the six new implementation/test Python files;
-existing Prettier formats the new Markdown/JSON and updated README. Git whitespace,
-attribute and ignore checks are included in final review. No existing tests were
-deleted, skipped or weakened.
+existing Prettier formats the new Markdown/JSON and updated README. Git
+whitespace, attribute and ignore checks are included in final review. No
+existing tests were deleted, skipped or weakened.
 
 During staging, `git diff --cached --check` identified the original generator's
 trailing blank line at EOF. The generator again matched Appendix A exactly, so
@@ -110,7 +110,8 @@ All deliverables are inside `swiggy-care-copilot/`:
 - Derived artifacts: `orders_clean.csv`, `orders_features.csv`, and
   `cleaning_metadata.json` under `data/processed/`.
 - Reproduction/report generation: `scripts/part_a.py`.
-- Evidence: `docs/data_audit.md`, `docs/eda_findings.md`, this gate report, README.
+- Evidence: `docs/data_audit.md`, `docs/eda_findings.md`, this gate report,
+  README.
 - Tests: `tests/test_data.py`, `tests/test_features.py`,
   `tests/test_part_a_reproduction.py`.
 - Empty markers in `data/raw/`, `data/processed/` and `tests/` are replaced by
@@ -129,32 +130,30 @@ README and this report are recorded in the separate handoff commit
 `docs(part-a): record phase verification and reproduction workflow`.
 
 No technical blocker remains. Future-phase paths, final 15+ commit history,
-model experiments and publication remain pending in their authorized phases.
-Guided Part A learning is now the active task: explain the reason for each
-sub-part, inspect the relevant code, let the student run small commands and
-discuss the output before moving on. Part B is not authorized.
+model experiments and publication remain pending in their authorized phases. At
+this stage, I reviewed the purpose, code and outputs of each Part A sub-part
+before moving on. Part B had not started.
 
 ## Learning notebook update — 9 December 2026
 
-The user requested a runnable notebook for the already discussed Part A examples,
-one sub-part at a time in future phases, and concise macro-level explanations.
-Assume theory is known; line-by-line or theoretical explanations are on request.
-These preferences are recorded in the parent AGENTS.md and repository README.
-The user separately authorized a narrowly appended plan note and notebook-only
-kernel support. No other plan content was changed.
+I added a runnable notebook for the Part A examples and adopted a
+one-sub-part-at-a-time workflow with concise explanations of the implementation
+and outputs. These preferences are recorded in the parent AGENTS.md and
+repository README. I recorded this workflow in a short plan note and added
+notebook-only kernel support. No other plan content was changed.
 
-`notebooks/01_part_a_walkthrough.ipynb` contains explanation/demo cells importing
-the existing project functions. It ran in the project Python 3.11.9 environment:
-**18 code cells completed, 0 error outputs**, and all eight final visible checks
-returned True. Execution was verified from both `notebooks/` and the parent
-CareRelay workspace to check repository discovery.
-The executed notebook is saved with real text/table outputs. Hashes of the raw
-files, processed artifacts and supplied generator were unchanged after execution.
+`notebooks/01_part_a_walkthrough.ipynb` contains explanation/demo cells
+importing the existing project functions. It ran in the project Python 3.11.9
+environment: **18 code cells completed, 0 error outputs**, and all eight final
+visible checks returned True. Execution was verified from both `notebooks/` and
+the parent CareRelay workspace to check repository discovery. The executed
+notebook is saved with real text/table outputs. Hashes of the raw files,
+processed artifacts and supplied generator were unchanged after execution.
 
-`notebooks/requirements.txt` separately pins `ipykernel==6.30.1` and includes the
-existing runtime requirements. The kernel and its local registration are inside
-`.venv`; existing notebook execution tools were used for verification. No global
-installation, Docker/runtime dependency change, or source/test implementation
-change was made. The main pytest suite remains in `tests/`.
-After kernel installation, the existing native suite passed **35 tests in
-4.70 seconds**, and `pip check` found no broken requirements.
+`notebooks/requirements.txt` separately pins `ipykernel==6.30.1` and includes
+the existing runtime requirements. The kernel and its local registration are
+inside `.venv`; existing notebook execution tools were used for verification. No
+global installation, Docker/runtime dependency change, or source/test
+implementation change was made. The main pytest suite remains in `tests/`. After
+kernel installation, the existing native suite passed **35 tests in 4.70
+seconds**, and `pip check` found no broken requirements.

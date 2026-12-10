@@ -1,18 +1,21 @@
 # Part A — Data audit
 
-Generated with `python -m scripts.part_a audit`. The raw table is the basis of
-the audit and EDA; cleaning statistics use exact-deduplicated rows. Continuous
-report values are rounded to six decimals; calculations retain full precision.
+I generated this audit with `python -m scripts.part_a audit`. The raw table is
+the basis of the audit and EDA; cleaning statistics use exact-deduplicated rows.
+Continuous report values are rounded to six decimals; calculations retain full
+precision.
 
 ## Provenance and versions
 
-The supplied Appendix A generator is preserved without reformatting, with seed 2604. All data and policies are synthetic and are not actual Swiggy records.
-Canonical runtime: Python 3.11.18, NumPy 2.4.6,
-pandas 3.1.1. The brief references NumPy 2.5.5; the verified Python
-3.11 environment uses 2.4.6. Reference comparisons are measured below; raw files
-are never altered to match them.
+I preserved the supplied Appendix A generator without reformatting, with
+seed 2604. All data and policies are synthetic and are not actual Swiggy
+records. Canonical runtime: Python 3.11.18, NumPy 2.4.6, pandas 3.1.1. The brief
+references NumPy 2.5.5; the verified Python 3.11 environment uses 2.4.6.
+Reference comparisons are measured below; raw files are never altered to match
+them.
 
-Generator SHA-256: `e1be2bfe716603ad0b0b59b1ac8f4805b1194d58b574fac132069f2d48a869db`.
+Generator SHA-256:
+`e1be2bfe716603ad0b0b59b1ac8f4805b1194d58b574fac132069f2d48a869db`.
 
 | raw_file    | sha256                                                           |
 | ----------- | ---------------------------------------------------------------- |
@@ -34,11 +37,11 @@ loading preserves raw date strings for an honest dtype audit.
 - Raw orders: **4080 rows × 21 columns**.
 - Exact duplicate rows after the first occurrence: **80**.
 - Unique orders: **4000**; distinct customers: **1048**.
-- Deduplicated refund positives: **427**
-  (10.675000%).
+- Deduplicated refund positives: **427** (10.675000%).
 - Injected-range order values (at least INR 4500): **8**.
 - Tickets: **900 rows × 4 columns**.
-- Handbook policy headings: **12**, P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12.
+- Handbook policy headings: **12**, P01, P02, P03, P04, P05, P06, P07, P08, P09,
+  P10, P11, P12.
 
 ### Reference comparisons
 
@@ -125,49 +128,50 @@ These are measured lookups, not edited rows or hard-coded tool outputs.
 
 ## Cleaning decisions and actual outcome
 
-Exact duplicate rows are removed keeping the first occurrence. Conflicting
-rows sharing an order ID cause a validation error instead of silent deletion.
-Dates are parsed explicitly with `%d-%m-%Y`; processed CSVs use `%Y-%m-%d`.
+Exact duplicate rows are removed keeping the first occurrence. Conflicting rows
+sharing an order ID cause a validation error instead of silent deletion. Dates
+are parsed explicitly with `%d-%m-%Y`; processed CSVs use `%Y-%m-%d`.
 
-Missing restaurant ratings use the deduplicated median **4.100000**;
-the median is resistant to extremes and retains a typical bounded rating.
-Missing customer ages use median **41.000000**; this avoids
-inventing an extreme age and is a simple robust choice for synthetic missingness.
-Imputation creates typical values and does not recover the unknown true values.
+Missing restaurant ratings use the deduplicated median **4.100000**; the median
+is resistant to extremes and retains a typical bounded rating. Missing customer
+ages use median **41.000000**; this avoids inventing an extreme age and is a
+simple robust choice for synthetic missingness. Imputation creates typical
+values and does not recover the unknown true values.
 
-For deduplicated order values, Q1 = **245.000000 INR**, Q3 =
-**429.000000 INR**, IQR = **184.000000 INR**, lower fence =
-**-31.000000 INR**, and upper fence = **705.000000 INR**.
-Values strictly outside either fence get boolean `is_high_value_order`.
-The actual flag count is **410 / 4000**
-(10.250000%), including all **8** injected-range
-extremes. An IQR flag identifies a tail observation, not a corrupt row. Deleting
-these orders would discard valid high-value synthetic cases and change the
-required 4000-order population; every outlier is retained.
+For deduplicated order values, Q1 = **245.000000 INR**, Q3 = **429.000000 INR**,
+IQR = **184.000000 INR**, lower fence = **-31.000000 INR**, and upper fence =
+**705.000000 INR**. Values strictly outside either fence get boolean
+`is_high_value_order`. The actual flag count is **410 / 4000** (10.250000%),
+including all **8** injected-range extremes. An IQR flag identifies a tail
+observation, not a corrupt row. Deleting these orders would discard valid
+high-value synthetic cases and change the required 4000-order population; every
+outlier is retained.
 
-`clean_orders` returns **4000 rows**, **0 missing cells**,
-and **4000 unique order IDs**. Source frames are copied.
-`cleaning_metadata.json` records fixed medians/fences, versions and source hashes;
-future inference must reuse the fitted statistics rather than refit on requests.
+`clean_orders` returns **4000 rows**, **0 missing cells**, and **4000 unique
+order IDs**. Source frames are copied. `cleaning_metadata.json` records fixed
+medians/fences, versions and source hashes; future inference must reuse the
+fitted statistics rather than refit on requests.
 
 ## Feature contract and evaluation limitations
 
-`build_features` returns a new, unscaled table, preserving IDs, original categories,
-and the target when supplied. It also works without `refund_requested`. Dates
-accept explicit raw DD-MM-YYYY, clean YYYY-MM-DD, or pandas datetimes. Monday is
-day 0; weekends are Saturday/Sunday. Delay remains signed, so early deliveries
-have a negative delay and ratio. ETA and item count must be finite and positive;
-distance, order value and actual delivery duration must be finite and nonnegative.
+`build_features` returns a new, unscaled table, preserving IDs, original
+categories, and the target when supplied. It also works without
+`refund_requested`. Dates accept explicit raw DD-MM-YYYY, clean YYYY-MM-DD, or
+pandas datetimes. Monday is day 0; weekends are Saturday/Sunday. Delay remains
+signed, so early deliveries have a negative delay and ratio. ETA and item count
+must be finite and positive; distance, order value and actual delivery duration
+must be finite and nonnegative.
 
-Distance intervals in km are **[0, 2], (2, 5], (5, 8], (8, +infinity)** with labels
-`0-2`, `2-5`, `5-8`, `8+`; the lower endpoint 0 is included. Every valid finite
-nonnegative distance receives a band. Membership is explicitly
-`Basic: 0, Silver: 1, Gold: 2`. Alphabetical encoding would put Gold before Silver,
-contradicting increasing membership level. The explicit mapping preserves that
-semantic order rather than treating alphabetic order as meaningful.
+Distance intervals in km are **[0, 2], (2, 5], (5, 8], (8, +infinity)** with
+labels `0-2`, `2-5`, `5-8`, `8+`; the lower endpoint 0 is included. Every valid
+finite nonnegative distance receives a band. Membership is explicitly
+`Basic: 0, Silver: 1, Gold: 2`. Alphabetical encoding would put Gold before
+Silver, contradicting increasing membership level. The explicit mapping
+preserves that semantic order rather than treating alphabetic order as
+meaningful.
 
-One-hot columns always include every declared category in `src/features.py`:
-2 city tiers, 6 cuisines, 4 payment modes and 2 weather values, with no category
+One-hot columns always include every declared category in `src/features.py`: 2
+city tiers, 6 cuisines, 4 payment modes and 2 weather values, with no category
 dropped. Unsupported or missing categories fail clearly rather than becoming an
 all-zero unknown category. Raw strings remain for joins and group reporting;
 Part B must select model inputs explicitly, excluding identifiers and target.

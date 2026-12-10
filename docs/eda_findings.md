@@ -1,8 +1,8 @@
 # Part A — Exploratory data findings
 
-Generated with `python -m scripts.part_a eda`. Basis: all **4080 raw rows**,
-including the **80 duplicate rows**, before imputation.
-This differs deliberately from the 4000-row basis used for cleaning and modelling.
+I generated these findings with `python -m scripts.part_a eda`. I used all
+**4080 raw rows**, including the **80 duplicate rows**, before imputation. This
+differs deliberately from the 4000-row basis used for cleaning and modelling.
 Numeric summaries omit missing values column by column; paired correlations omit
 rows missing either value. Group counts include every raw row and the target has
 no missing values. Continuous values are displayed to six decimals; calculations
@@ -18,8 +18,8 @@ are not rounded in advance. All data is synthetic; association is not causation.
 | restaurant_rating    | 3911     | 169     | 2.500000  | 3.700000   | 4.100000   | 4.400000   | 5.000000    | -0.138545 |
 
 The most skewed column by absolute sample skewness is **order_value_inr**
-(skewness **12.342010**): its long upper tail
-extends far beyond the upper quartile, consistent with the injected extremes.
+(skewness **12.342010**): its long upper tail extends far beyond the upper
+quartile, consistent with the injected extremes.
 
 ## (b) IQR outliers
 

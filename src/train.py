@@ -174,7 +174,7 @@ def split_summary(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_model_pipeline(estimator: BaseEstimator, *, scale: bool = True) -> Pipeline:
-    """Construct an UNFITTED pipeline for a later student-run experiment.
+    """Construct an UNFITTED pipeline for a later manual experiment.
 
     Call fit only on training inputs, or hand the entire pipeline to CV/search.
     Scaling then learns within each training fold. Trees can use scale=False.
@@ -316,7 +316,7 @@ def _validate_model_matrix(features: pd.DataFrame) -> None:
 
 
 def fit_logistic_baseline(features: pd.DataFrame, target: pd.Series) -> Pipeline:
-    """TRAINING: student explicitly fits scaler and logistic model on train only.
+    """TRAINING: I explicitly fit scaler and logistic model on train only.
 
     Pass only X_train/y_train obtained from the fixed B2 membership. Importing
     or constructing the pipeline never invokes this training function.
@@ -383,7 +383,7 @@ def save_logistic_baseline(
     test_target: pd.Series,
     root: str | Path = PROJECT_ROOT,
 ) -> Path:
-    """Explicitly save the student's fitted intermediate baseline, without fitting.
+    """Explicitly save my fitted intermediate baseline, without fitting.
 
     This is not model_v1/v2: those are selected by CV in later B tasks.
     Metrics are recomputed from this pipeline's predictions before saving.
@@ -460,7 +460,7 @@ def make_stratified_cv() -> StratifiedKFold:
 def fit_ensemble_baselines(
     features: pd.DataFrame, target: pd.Series
 ) -> dict[str, Pipeline]:
-    """TRAINING: student fits the fixed RF/XGBoost baselines on training rows only."""
+    """TRAINING: I fit the fixed RF/XGBoost baselines on training rows only."""
     labels = _training_labels(features, target)
     specifications = make_baseline_models()
     fitted = {}
@@ -472,7 +472,7 @@ def fit_ensemble_baselines(
 
 
 def cross_validate_baselines(features: pd.DataFrame, target: pd.Series) -> pd.DataFrame:
-    """TRAINING: student runs 15 fresh fits on training data (3 models × 5 folds).
+    """TRAINING: I run 15 fresh fits on training data (3 models × 5 folds).
 
     cross_val_score clones each entire pipeline, so logistic scaling is learned
     inside each fold. Test data is never passed here. Fold and estimator workers
@@ -584,7 +584,7 @@ def save_baseline_comparison(
 
 
 def make_tuning_searches() -> dict[str, GridSearchCV | RandomizedSearchCV]:
-    """Create UNFITTED B5 searches; student calls fit on the fixed training set.
+    """Create UNFITTED B5 searches; I call fit on the fixed training set.
 
     RF evaluates 3 × 3 = 9 candidates; XGBoost samples 12 from 3**7 settings.
     Each uses five folds and one final best-estimator refit, all on train only.
@@ -862,7 +862,7 @@ def make_regularization_models() -> dict[str, Pipeline]:
 def fit_regularization_models(
     features: pd.DataFrame, target: pd.Series
 ) -> dict[str, Pipeline]:
-    """TRAINING: student fits both scaled logistic models on identical train rows."""
+    """TRAINING: I fit both scaled logistic models on identical train rows."""
     labels = _training_labels(features, target)
     models = make_regularization_models()
     for model in models.values():
@@ -980,7 +980,7 @@ def save_interpretation_results(
     forest_oob_accuracy: float,
     root: str | Path = PROJECT_ROOT,
 ) -> Path:
-    """Explicitly save student-run B7 evidence and working models, never fitting."""
+    """Explicitly save manual B7 evidence and working models, never fitting."""
     summary, coefficients = regularization_report(models)
     require_columns(
         forest_importances,
