@@ -22,8 +22,10 @@ notebook run, recorded the measured threshold table and exported/reloaded its
 evidence JSON. Threshold 0.2 and its INR 6,465 cost match the serving constant.
 B6 was committed as `b189f65`. The student completed B7 logistic fits,
 permutation evaluation, interpretations and report output. Recorded B7 evidence
-passed review; optional B7 model export was not enabled. B8 preparation is
-authorized after the B7 commit; B9 has not started.
+passed review; optional B7 model export was not enabled. B7 was committed as
+`7e6f45b`. B8 fairness code and a concise four-cell notebook are implemented and
+verified without fitting; the student completed execution and pasted the report.
+B8 is complete and B9 versioning/inference is authorized.
 
 ## B1: customer segmentation workflow
 
@@ -1109,6 +1111,102 @@ Native preparation used Python 3.11.9, NumPy 2.4.6, pandas 3.1.1, scikit-learn
 scoring or push was performed by the assistant. Stop before B8 until B7 is
 reviewed and continuation requested.
 
+## B8: city-tier fairness at the fixed champion threshold
+
+`notebooks/09_part_b8_fairness.ipynb` has four cells: load the saved B5 champion,
+calculate tables/graph, print report text and optionally export evidence. No
+training is performed. It uses tuned XGBoost at the unchanged B6 threshold 0.2
+on the fixed 800-order holdout. Reusable arithmetic is in `src/train.py`.
+
+### Verified group metrics
+
+| city tier | test orders | actual positives | flagged | risky share | recall   | precision | FPR      | TN  | FP  | FN  | TP  |
+| --------- | ----------- | ---------------- | ------- | ----------- | -------- | --------- | -------- | --- | --- | --- | --- |
+| Metro     | 634         | 67               | 79      | 0.124606    | 0.447761 | 0.379747  | 0.086420 | 518 | 49  | 37  | 30  |
+| Tier-2    | 166         | 18               | 32      | 0.192771    | 0.555556 | 0.312500  | 0.148649 | 126 | 22  | 8   | 10  |
+
+### Absolute gaps and assessment
+
+Before calculating results, this exercise used an illustrative review rule:
+absolute gaps <=10 percentage points are acceptable under that rule; larger
+gaps are unacceptable and require investigation. This is not a universal
+fairness standard or a deployment approval criterion.
+
+| measure             | absolute gap | gap in percentage points | assessment under illustrative rule |
+| ------------------- | ------------ | ------------------------ | ---------------------------------- |
+| Risky share         | 0.068165     | 6.816541                 | Acceptable                         |
+| Recall              | 0.107794     | 10.779436                | Unacceptable; review required      |
+| Precision           | 0.067247     | 6.724684                 | Acceptable                         |
+| False positive rate | 0.062229     | 6.222890                 | Acceptable                         |
+
+The recall difference triggers review under the chosen rule. Tier-2 has only
+18 positive test orders, so all group gaps are indicative; this does not prove
+fairness across cities or untested demographics. Required precision is reported
+separately: formal equalized odds concerns TPR/recall and FPR, not precision.
+Undefined rates remain NA and make the corresponding gap not evaluable.
+B6's threshold was selected on this test set, so these estimates can be optimistic.
+
+Proposed mitigation: obtain more representative labeled Tier-2 examples,
+aiming for at least 100 positives per group for more stable review, investigate
+the gap, then consider retraining and evaluate on a fresh holdout. This is a
+proposed investigation only; no data collection, model/feature change or
+group-specific threshold was implemented. High-risk flags still require human
+review. The notebook graph accompanies both metric and gap tables.
+
+### B8 city-tier fairness run
+
+Python 3.11.9; pandas 3.1.1; scikit-learn 1.9.1. Champion=xgboost; threshold=0.2.
+
+| city_tier | sample_size | actual_positives | flagged_count | predicted_risky_share | recall   | precision | false_positive_rate | tn  | fp  | fn  | tp  |
+| --------- | ----------- | ---------------- | ------------- | --------------------- | -------- | --------- | ------------------- | --- | --- | --- | --- |
+| Metro     | 634         | 67               | 79            | 0.124606              | 0.447761 | 0.379747  | 0.086420            | 518 | 49  | 37  | 30  |
+| Tier-2    | 166         | 18               | 32            | 0.192771              | 0.555556 | 0.312500  | 0.148649            | 126 | 22  | 8   | 10  |
+
+### Absolute gaps
+
+| measure               | metro    | tier_2   | absolute_gap | gap_percentage_points | review_tolerance | assessment                     |
+| --------------------- | -------- | -------- | ------------ | --------------------- | ---------------- | ------------------------------ |
+| predicted_risky_share | 0.124606 | 0.192771 | 0.068165     | 6.816541              | 0.100000         | acceptable under review rule   |
+| recall                | 0.447761 | 0.555556 | 0.107794     | 10.779436             | 0.100000         | unacceptable under review rule |
+| precision             | 0.379747 | 0.312500 | 0.067247     | 6.724684              | 0.100000         | acceptable under review rule   |
+| false_positive_rate   | 0.086420 | 0.148649 | 0.062229     | 6.222890              | 0.100000         | acceptable under review rule   |
+
+Review rule: an absolute gap <= 10 percentage points is acceptable for this illustrative review; a larger gap is unacceptable under this rule. This is not a fairness guarantee.
+
+Assessment: Review required for recall.
+
+Tier-2 has 166 test orders and only 18 actual positives. Rates/gaps are indicative only; fairness across other demographics is untested. Undefined metrics remain NA, not zero.
+
+Mitigation if gaps are unacceptable: collect more representative labeled Tier-2 examples, aim for at least 100 positives per group for more stable review, then consider retraining and reassess on a fresh holdout. This is a proposed investigation, not a change made here.
+
+The required precision comparison is reported separately from formal equalized odds, which concerns TPR/recall and FPR. B6's test-set threshold selection may make these estimates optimistic. No feature, model or threshold was changed; high-risk flags require human review.
+
+### B8 verification — 11 December 2026
+
+**Gate: PENDING — student review. ML audit: PASS for measured subgroup arithmetic
+and fixed-model evaluation.** All four notebook cells executed without fitting;
+the graph was visually inspected and protected artifact hashes were unchanged.
+Native execution used Python 3.11.9, pandas 3.1.1 and scikit-learn 1.9.1, with
+the approved notebook Matplotlib dependency. No dependencies were added.
+
+| Check                                        | Evidence                                                                     | Status |
+| -------------------------------------------- | ---------------------------------------------------------------------------- | ------ |
+| Fixed champion/threshold and required groups | Saved XGBoost, threshold 0.2; 634 Metro/166 Tier-2 orders                    | PASS   |
+| Counts, rates, absolute gaps and assessments | Tables above; hand-calculated metric/gap tests                               | PASS   |
+| Small-group limitations and mitigation       | 18 Tier-2 positives; explicit indicative-only conclusion and proposed action | PASS   |
+| No model changes                             | No fit calls; all raw/processed/model hashes unchanged                       | PASS   |
+
+Commands: native `.venv/Scripts/python.exe .cache/verify_b8_notebook.py` and
+`docker compose run --rm care python -m pytest -q`. Docker passed **127 tests
+in 9.04 s**, without warnings, including 7 new B8 arithmetic/export tests.
+Optional export to `data/processed/city_tier_fairness.json` was left off; the
+export helper refuses overwrites and encodes undefined rates as JSON null.
+Completion check: `docker compose run --rm -e PYTHONPATH=/app care python
+.cache/audit_b8_completion.py` independently reproduced all group counts/rates
+and four gaps from the saved champion and fixed holdout. The pasted table agrees.
+The full Docker suite passed **127 tests in 8.47 s**. B8 is ready for the
+explicitly requested commit; B9 is authorized. No training or model changes occurred.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -1124,9 +1222,9 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B8–B9 (fairness, registry and inference) remain pending. This document does not
-claim a passing Part B phase gate. B8 is authorized after the B7 commit. All
-model training, CV and search fitting remain manual by the student.
+B9 versioning/inference and the full Part B gate remain pending. The student
+authorized B9 after completing B8. All model
+training, CV and search fitting remain manual by the student.
 
 ## Historical preparation verification — before the student's manual run
 

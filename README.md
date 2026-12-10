@@ -10,7 +10,7 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B7 complete** — regularization and feature interpretation.
+Current scope: **B8 review** — city-tier fairness at the fixed risk threshold.
 Initialization, Part A and B1–B4 are verified; B4/graph work is committed as
 `5e3140f`. The student completed B4 training, CV, graphs and artifact export.
 The student completed B5 searches, comparisons, graphs and tuning-artifact
@@ -20,7 +20,8 @@ its table/graphs and exported/reloaded threshold evidence without model fitting.
 B6 is committed as `b189f65`. The student completed B7 fitting, permutation
 scoring and interpretation: L1 has 8 exact zeros; L2 has none. Recorded results
 and four notebook figures are reviewed. Optional B7 model export was not enabled.
-B8–F have not started.
+B7 is committed as `7e6f45b`. B8's four-cell notebook and fairness tables/graph
+are verified without fitting; student review remains pending. B9–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -200,6 +201,23 @@ B8 follows the requested B7 commit.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_interpretation.py
+```
+
+### B8: fairness — four cells, no training
+
+Open `notebooks/09_part_b8_fairness.ipynb` and run all four cells. It loads the
+saved champion, compares Metro/Tier-2 rates with tables/graphs, prints report
+text and optionally exports evidence. Paste cell 3's output between the B8
+markers in the modelling report. The student completed this review; B9 is authorized.
+
+The recall gap is 10.78 percentage points, above an explicitly illustrative
+10-point review cutoff. Tier-2 has only 18 positives, so the result is indicative,
+not proof of fairness or unfairness. The report includes other gaps, the formal
+TPR/FPR distinction and a concrete proposed mitigation. No model or threshold
+changed. Existing tests:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_fairness.py
 ```
 
 ## Setup

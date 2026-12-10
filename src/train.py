@@ -84,6 +84,13 @@ RISK_THRESHOLDS = (0.2, 0.3, 0.4, 0.5)
 FALSE_POSITIVE_COST_INR = 15
 FALSE_NEGATIVE_COST_INR = 120
 PERMUTATION_REPEATS = 10
+FAIRNESS_REVIEW_TOLERANCE = 0.10
+FAIRNESS_MEASURES = (
+    "predicted_risky_share",
+    "recall",
+    "precision",
+    "false_positive_rate",
+)
 
 
 def select_model_features(orders: pd.DataFrame) -> pd.DataFrame:
@@ -1015,5 +1022,155 @@ def save_interpretation_results(
             "features": list(MODEL_FEATURES),
         },
         path,
+    )
+    return path
+
+
+def city_tier_fairness(
+    target: pd.Series | np.ndarray,
+    probabilities: np.ndarray,
+    city_tier: pd.Series | np.ndarray,
+    threshold: float,
+) -> pd.DataFrame:
+    """Measure the fixed champion's two city-tier groups without fitting.
+
+    Undefined precision/recall/FPR are NaN, never silently treated as zero.
+    Both city-tier groups must be represented to make a comparison.
+    """
+    labels = _binary_target(target)
+    scores = np.asarray(probabilities, dtype=float)
+    tiers = np.asarray(city_tier)
+    if (
+        scores.ndim != 1
+        or tiers.ndim != 1
+        or len(scores) != len(labels)
+        or len(tiers) != len(labels)
+    ):
+        raise ValueError(
+            "Fairness targets, scores and city tiers must have matching lengths"
+        )
+    if not np.isfinite(scores).all() or ((scores < 0) | (scores > 1)).any():
+        raise ValueError("Fairness probabilities must be finite values in [0, 1]")
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("Fairness threshold must be finite and in [0, 1]")
+    if set(tiers) != {"Metro", "Tier-2"}:
+        raise ValueError(
+            "Fairness comparison requires both Metro and Tier-2 groups only"
+        )
+    if (
+        isinstance(target, pd.Series)
+        and isinstance(city_tier, pd.Series)
+        and not target.index.equals(city_tier.index)
+    ):
+        raise ValueError("Fairness target and city-tier row indexes must agree")
+    flagged = scores >= threshold
+    rows = []
+    for tier in ("Metro", "Tier-2"):
+        mask = tiers == tier
+        truth, prediction = labels[mask], flagged[mask]
+        tn, fp, fn, tp = map(
+            int, confusion_matrix(truth, prediction, labels=[0, 1]).ravel()
+        )
+        rows.append(
+            {
+                "city_tier": tier,
+                "sample_size": int(mask.sum()),
+                "actual_positives": int(truth.sum()),
+                "flagged_count": int(prediction.sum()),
+                "predicted_risky_share": float(prediction.mean()),
+                "recall": tp / (tp + fn) if tp + fn else np.nan,
+                "precision": tp / (tp + fp) if tp + fp else np.nan,
+                "false_positive_rate": fp / (fp + tn) if fp + tn else np.nan,
+                "tn": tn,
+                "fp": fp,
+                "fn": fn,
+                "tp": tp,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def fairness_gap_table(
+    groups: pd.DataFrame, tolerance: float = FAIRNESS_REVIEW_TOLERANCE
+) -> pd.DataFrame:
+    """Assess absolute gaps under an explicit illustrative rule, not a fairness proof."""
+    require_columns(groups, ("city_tier", *FAIRNESS_MEASURES))
+    if not groups["city_tier"].is_unique or set(groups["city_tier"]) != {
+        "Metro",
+        "Tier-2",
+    }:
+        raise ValueError("Gap calculation requires exactly one row per city tier")
+    if not np.isfinite(tolerance) or not 0 <= tolerance <= 1:
+        raise ValueError("Review tolerance must be finite and in [0, 1]")
+    indexed = groups.set_index("city_tier")
+    rows = []
+    for measure in FAIRNESS_MEASURES:
+        metro, tier_two = map(float, indexed.loc[["Metro", "Tier-2"], measure])
+        if any(
+            not np.isnan(value) and (not np.isfinite(value) or not 0 <= value <= 1)
+            for value in (metro, tier_two)
+        ):
+            raise ValueError("Fairness rates must be [0, 1] or undefined (NaN)")
+        gap = abs(metro - tier_two)
+        assessment = (
+            "not evaluable"
+            if np.isnan(gap)
+            else (
+                "acceptable under review rule"
+                if gap <= tolerance
+                else "unacceptable under review rule"
+            )
+        )
+        rows.append(
+            {
+                "measure": measure,
+                "metro": metro,
+                "tier_2": tier_two,
+                "absolute_gap": gap,
+                "gap_percentage_points": 100 * gap,
+                "review_tolerance": tolerance,
+                "assessment": assessment,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def save_fairness_report(
+    groups: pd.DataFrame,
+    threshold: float,
+    champion: str,
+    tolerance: float = FAIRNESS_REVIEW_TOLERANCE,
+    root: str | Path = PROJECT_ROOT,
+) -> Path:
+    """Explicitly save fairness evidence, representing undefined rates as JSON null."""
+    if (
+        champion not in BASELINE_NAMES[1:]
+        or not np.isfinite(threshold)
+        or not 0 <= threshold <= 1
+    ):
+        raise ValueError("Expected a tuned champion name and valid threshold")
+    gaps = fairness_gap_table(groups, tolerance)
+    root = Path(root)
+    if not root.is_absolute():
+        root = PROJECT_ROOT / root
+    path = root / "data/processed/city_tier_fairness.json"
+    if path.exists():
+        raise FileExistsError(
+            "Fairness evidence already exists; inspect before replacing"
+        )
+    payload = {
+        "champion": champion,
+        "source": "models/tuning_results.pkl",
+        "threshold": float(threshold),
+        "review_tolerance": float(tolerance),
+        "review_rule": "illustrative absolute-gap tolerance; not a fairness guarantee",
+        "groups": groups.astype(object)
+        .where(groups.notna(), None)
+        .to_dict(orient="records"),
+        "gaps": gaps.astype(object).where(gaps.notna(), None).to_dict(orient="records"),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return path

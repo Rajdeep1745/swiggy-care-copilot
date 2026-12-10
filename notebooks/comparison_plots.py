@@ -453,3 +453,54 @@ def plot_forest_importance_comparison(table: pd.DataFrame) -> Figure:
     for axis in (impurity_axis, permutation_axis):
         _style_axis(axis, grid=False)
     return figure
+
+
+def plot_fairness_comparison(groups: pd.DataFrame, gaps: pd.DataFrame) -> Figure:
+    """Compare actual city-tier rates and absolute gaps, with explicit sample sizes."""
+    measures = ["predicted_risky_share", "recall", "precision", "false_positive_rate"]
+    labels = ["Risky share", "Recall", "Precision", "False positive rate"]
+    figure, (rates_axis, gap_axis) = plt.subplots(
+        1, 2, figsize=(12, 4.8), layout="constrained"
+    )
+    positions = np.arange(len(measures))
+    for index, (_, row) in enumerate(groups.iterrows()):
+        bars = rates_axis.bar(
+            positions + (index - 0.5) * 0.36,
+            [row[name] for name in measures],
+            width=0.36,
+            color=("#2563eb", "#b45309")[index],
+            label=f"{row['city_tier']}: n={int(row['sample_size'])}, positives={int(row['actual_positives'])}",
+        )
+        rates_axis.bar_label(bars, fmt="%.3f", padding=3, fontsize=8)
+    rates_axis.set_xticks(positions, labels, rotation=12)
+    rates_axis.set_ylabel("Rate")
+    rates_axis.set_title("City-tier performance at the fixed risk threshold")
+    rates_axis.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.2), frameon=False, fontsize=8
+    )
+    bars = gap_axis.bar(positions, gaps["absolute_gap"], color="#0f766e", width=0.6)
+    gap_axis.bar_label(
+        bars,
+        labels=[
+            f"{value:.1f} pp" if np.isfinite(value) else "NA"
+            for value in gaps["gap_percentage_points"]
+        ],
+        padding=3,
+        fontsize=9,
+    )
+    tolerance = float(gaps["review_tolerance"].iloc[0])
+    gap_axis.axhline(
+        tolerance,
+        linestyle="--",
+        color="#9ca3af",
+        label=f"Illustrative review cutoff: {100*tolerance:g} pp",
+    )
+    gap_axis.set_xticks(positions, labels, rotation=12)
+    gap_axis.set_ylabel("Absolute rate gap")
+    gap_axis.set_title("Gaps guide review; they do not prove fairness")
+    gap_axis.legend(loc="upper right", frameon=False, fontsize=8)
+    for axis in (rates_axis, gap_axis):
+        axis.set_ylim(0, 1.12)
+        axis.set_yticks(np.linspace(0, 1, 6))
+        _style_axis(axis)
+    return figure
