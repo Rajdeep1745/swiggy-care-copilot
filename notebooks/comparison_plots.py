@@ -322,3 +322,134 @@ def plot_threshold_tradeoffs(table: pd.DataFrame, selected: float) -> Figure:
     counts_axis.set_ylabel("Test orders")
     counts_axis.set_title("False positives and missed refunds")
     return figure
+
+
+def plot_forest_impurity(table: pd.DataFrame) -> Figure:
+    """Display the actual training-derived top-ten impurity importance table."""
+    figure, axis = plt.subplots(figsize=(9, 5.2), layout="constrained")
+    positions = np.arange(len(table))
+    bars = axis.barh(
+        positions, table["impurity_importance"], color=MODEL_COLORS["random_forest"]
+    )
+    axis.bar_label(bars, fmt="%.4f", padding=4, fontsize=8)
+    axis.set_yticks(positions, table["feature"], fontsize=9)
+    axis.invert_yaxis()
+    axis.set_xlim(0, max(0.01, float(table["impurity_importance"].max()) * 1.25))
+    axis.set_xlabel("Impurity importance (training-derived)")
+    axis.set_title("B4 Random Forest: ten largest impurity importances")
+    _style_axis(axis, grid=False)
+    return figure
+
+
+def plot_regularization_counts(summary: pd.DataFrame) -> Figure:
+    """Compare measured exact-zero/nonzero feature counts, excluding intercepts."""
+    figure, axis = plt.subplots(figsize=(7, 4.4), layout="constrained")
+    positions = np.arange(len(summary))
+    nonzero = axis.bar(
+        positions,
+        summary["nonzero_count"],
+        color="#2563eb",
+        label="Nonzero coefficients",
+    )
+    zeros = axis.bar(
+        positions,
+        summary["exact_zero_count"],
+        bottom=summary["nonzero_count"],
+        color="#9ca3af",
+        label="Exact-zero coefficients",
+    )
+    axis.bar_label(nonzero, label_type="center", color="white", fontsize=11)
+    axis.bar_label(zeros, label_type="center", fontsize=11)
+    axis.set_xticks(positions, summary["penalty"])
+    axis.set_ylim(0, float(summary["feature_count"].max()) * 1.2)
+    axis.set_ylabel("Number of feature coefficients")
+    axis.set_title("L1 versus L2 sparsity at the same C and solver")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncols=2, frameon=False)
+    _style_axis(axis)
+    return figure
+
+
+def plot_regularization_coefficients(coefficients: pd.DataFrame) -> Figure:
+    """Show 15 largest training coefficient magnitudes; retain all names in table."""
+    table = (
+        coefficients.assign(
+            max_absolute=coefficients[["L1_coefficient", "L2_coefficient"]]
+            .abs()
+            .max(axis=1)
+        )
+        .sort_values(["max_absolute", "feature"], ascending=[False, True])
+        .head(15)
+    )
+    figure, axis = plt.subplots(figsize=(10, 6.5), layout="constrained")
+    positions = np.arange(len(table))
+    for position, first, second in zip(
+        positions, table["L1_coefficient"], table["L2_coefficient"]
+    ):
+        axis.plot([first, second], [position, position], color="#d1d5db", linewidth=1)
+    axis.scatter(
+        table["L1_coefficient"], positions, color="#2563eb", label="L1", zorder=3
+    )
+    axis.scatter(
+        table["L2_coefficient"],
+        positions,
+        color="#b45309",
+        marker="s",
+        label="L2",
+        zorder=3,
+    )
+    axis.axvline(0, color="#9ca3af", linestyle="--", linewidth=1)
+    axis.set_yticks(positions, table["feature"], fontsize=9)
+    axis.invert_yaxis()
+    axis.set_xlabel("Coefficient per standardized feature (not a causal effect)")
+    axis.set_title("Largest 15 training coefficient magnitudes: L1 versus L2")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncols=2, frameon=False)
+    _style_axis(axis, grid=False)
+    return figure
+
+
+def plot_forest_importance_comparison(table: pd.DataFrame) -> Figure:
+    """Pair impurity and test AUC-drop evidence without mixing their scales."""
+    figure, (impurity_axis, permutation_axis) = plt.subplots(
+        1, 2, figsize=(12, 5.8), layout="constrained", sharey=True
+    )
+    positions = np.arange(len(table))
+    impurity_axis.barh(
+        positions, table["impurity_importance"], color=MODEL_COLORS["random_forest"]
+    )
+    impurity_axis.set_yticks(positions, table["feature"], fontsize=9)
+    impurity_axis.invert_yaxis()
+    impurity_axis.set_xlabel("Impurity importance")
+    impurity_axis.set_title("Training impurity ranking")
+    permutation_axis.errorbar(
+        table["permutation_auc_mean"],
+        positions,
+        xerr=table["permutation_auc_std"],
+        fmt="none",
+        ecolor="#9ca3af",
+        capsize=3,
+    )
+    clear = ~table["no_clear_positive_signal"].to_numpy(dtype=bool)
+    permutation_axis.scatter(
+        table.loc[clear, "permutation_auc_mean"],
+        positions[clear],
+        color="#2563eb",
+        label="Mean drop > shuffle std",
+        zorder=3,
+    )
+    permutation_axis.scatter(
+        table.loc[~clear, "permutation_auc_mean"],
+        positions[~clear],
+        color="#6b7280",
+        marker="s",
+        label="No clear positive signal",
+        zorder=3,
+    )
+    permutation_axis.axvline(0, color="#9ca3af", linestyle="--", linewidth=1)
+    permutation_axis.set_xlabel("Mean test ROC AUC drop ± shuffle std")
+    permutation_axis.set_title("Same ten features: permutation evidence")
+    permutation_axis.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.1), frameon=False, fontsize=8
+    )
+    for axis in (impurity_axis, permutation_axis):
+        _style_axis(axis, grid=False)
+    return figure

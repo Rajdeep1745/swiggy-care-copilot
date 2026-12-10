@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -82,6 +83,7 @@ XGB_SEARCH_ITERATIONS = 12
 RISK_THRESHOLDS = (0.2, 0.3, 0.4, 0.5)
 FALSE_POSITIVE_COST_INR = 15
 FALSE_NEGATIVE_COST_INR = 120
+PERMUTATION_REPEATS = 10
 
 
 def select_model_features(orders: pd.DataFrame) -> pd.DataFrame:
@@ -398,7 +400,7 @@ def save_logistic_baseline(
 
 
 def _training_labels(features: pd.DataFrame, target: pd.Series) -> np.ndarray:
-    """Validate the shared student-run training/CV input contract."""
+    """Validate paired training/CV/evaluation inputs without performing fitting."""
     _validate_model_matrix(features)
     labels = _binary_target(target)
     if len(labels) != len(features) or set(labels) != {0, 1}:
@@ -831,4 +833,187 @@ def save_threshold_selection(
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def make_regularization_models() -> dict[str, Pipeline]:
+    """Construct UNFITTED L1/L2 pipelines with matching strength and solver."""
+    return {
+        penalty: build_model_pipeline(
+            LogisticRegression(
+                C=1.0,
+                l1_ratio=ratio,
+                solver="liblinear",
+                max_iter=2000,
+                random_state=RANDOM_STATE,
+            )
+        )
+        for penalty, ratio in (("L1", 1.0), ("L2", 0.0))
+    }
+
+
+def fit_regularization_models(
+    features: pd.DataFrame, target: pd.Series
+) -> dict[str, Pipeline]:
+    """TRAINING: student fits both scaled logistic models on identical train rows."""
+    labels = _training_labels(features, target)
+    models = make_regularization_models()
+    for model in models.values():
+        model.fit(features, labels)
+    return models
+
+
+def regularization_report(
+    models: dict[str, Pipeline]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Report exact feature-coefficient zeros, excluding the fitted intercept.
+
+    Coefficients are mapped to the scaler/pipeline's input schema. These are
+    standardized-feature coefficients; no fit, scoring or feature selection
+    takes place here, and neither model replaces the saved B3 baseline.
+    """
+    if set(models) != {"L1", "L2"}:
+        raise ValueError("Regularization report requires both L1 and L2 models")
+    coefficient_table = pd.DataFrame({"feature": MODEL_FEATURES})
+    rows = []
+    strengths = []
+    for penalty, ratio in (("L1", 1.0), ("L2", 0.0)):
+        pipeline = models[penalty]
+        estimator = pipeline.named_steps["model"]
+        if estimator.solver != "liblinear" or estimator.l1_ratio != ratio:
+            raise ValueError("Compare L1/L2 using liblinear and the declared penalties")
+        names = list(pipeline.feature_names_in_)
+        values = np.asarray(estimator.coef_, dtype=float)
+        if names != list(MODEL_FEATURES) or values.shape != (1, len(names)):
+            raise ValueError("Coefficient shape/names must match the ordered B2 schema")
+        if list(pipeline.classes_) != [0, 1] or not np.isfinite(values).all():
+            raise ValueError("Expected finite binary class-1 logistic coefficients")
+        zero_count = int(np.count_nonzero(values[0] == 0.0))
+        coefficient_table[f"{penalty}_coefficient"] = values[0]
+        rows.append(
+            {
+                "penalty": penalty,
+                "solver": estimator.solver,
+                "C": float(estimator.C),
+                "l1_ratio": float(estimator.l1_ratio),
+                "feature_count": len(names),
+                "exact_zero_count": zero_count,
+                "nonzero_count": len(names) - zero_count,
+            }
+        )
+        strengths.append(float(estimator.C))
+    if strengths[0] != strengths[1]:
+        raise ValueError("L1/L2 must use the same regularization strength C")
+    coefficient_table["L1_removed"] = coefficient_table["L1_coefficient"].eq(0.0)
+    return pd.DataFrame(rows), coefficient_table
+
+
+def forest_top_features(forest_pipeline: Pipeline) -> pd.DataFrame:
+    """Read the saved forest's ten largest impurity importances with exact names."""
+    forest = forest_pipeline.named_steps["model"]
+    names = list(forest.feature_names_in_)
+    values = np.asarray(forest.feature_importances_, dtype=float)
+    if names != list(MODEL_FEATURES) or values.shape != (len(names),):
+        raise ValueError("Forest feature names/importances must match the B2 schema")
+    if not np.isfinite(values).all() or (values < 0).any():
+        raise ValueError("Forest impurity importances must be finite and nonnegative")
+    table = pd.DataFrame({"feature": names, "impurity_importance": values})
+    return (
+        table.sort_values(["impurity_importance", "feature"], ascending=[False, True])
+        .head(10)
+        .reset_index(drop=True)
+    )
+
+
+def forest_permutation_report(
+    forest_pipeline: Pipeline, features: pd.DataFrame, target: pd.Series
+) -> pd.DataFrame:
+    """MANUAL EVALUATION: score fixed-forest test shuffles; never fit an estimator.
+
+    Compute all 36 columns with ROC AUC, ten repeats, seed 42 and one worker;
+    report only the SAME ten features selected by training impurity beforehand.
+    The mean<=std flag is a descriptive no-clear-positive-signal heuristic,
+    not a confidence interval, significance test or causal-effect claim.
+    """
+    labels = _training_labels(features, target)
+    top_features = forest_top_features(forest_pipeline)
+    result = permutation_importance(
+        forest_pipeline,
+        features,
+        labels,
+        scoring="roc_auc",
+        n_repeats=PERMUTATION_REPEATS,
+        random_state=RANDOM_STATE,
+        n_jobs=1,
+    )
+    means = np.asarray(result.importances_mean, dtype=float)
+    stds = np.asarray(result.importances_std, dtype=float)
+    if means.shape != (len(MODEL_FEATURES),) or stds.shape != means.shape:
+        raise ValueError("Permutation importance dimensions must match the B2 schema")
+    if not np.isfinite(means).all() or not np.isfinite(stds).all() or (stds < 0).any():
+        raise ValueError(
+            "Permutation importance means/stds must be finite, with nonnegative stds"
+        )
+    permutation_table = pd.DataFrame(
+        {
+            "feature": MODEL_FEATURES,
+            "permutation_auc_mean": means,
+            "permutation_auc_std": stds,
+            "no_clear_positive_signal": means <= stds,
+        }
+    )
+    return top_features.merge(
+        permutation_table, on="feature", how="left", validate="one_to_one", sort=False
+    )
+
+
+def save_interpretation_results(
+    models: dict[str, Pipeline],
+    forest_importances: pd.DataFrame,
+    forest_oob_accuracy: float,
+    root: str | Path = PROJECT_ROOT,
+) -> Path:
+    """Explicitly save student-run B7 evidence and working models, never fitting."""
+    summary, coefficients = regularization_report(models)
+    require_columns(
+        forest_importances,
+        (
+            "feature",
+            "impurity_importance",
+            "permutation_auc_mean",
+            "permutation_auc_std",
+            "no_clear_positive_signal",
+        ),
+    )
+    if len(forest_importances) != 10 or not forest_importances["feature"].is_unique:
+        raise ValueError("Interpretation export requires ten distinct forest features")
+    if not np.isfinite(forest_oob_accuracy) or not 0 <= forest_oob_accuracy <= 1:
+        raise ValueError("OOB accuracy must be finite and in [0, 1]")
+    root = Path(root)
+    if not root.is_absolute():
+        root = PROJECT_ROOT / root
+    path = root / "models/interpretation_results.pkl"
+    if path.exists():
+        raise FileExistsError(
+            "Interpretation results already exist; inspect before replacing"
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(
+        {
+            "regularization_models": models,
+            "regularization_summary": summary,
+            "coefficients": coefficients,
+            "forest_importances": forest_importances,
+            "forest_oob_accuracy": float(forest_oob_accuracy),
+            "forest_source": "models/baseline_comparison.pkl:random_forest",
+            "permutation_settings": {
+                "scoring": "roc_auc",
+                "n_repeats": PERMUTATION_REPEATS,
+                "random_state": RANDOM_STATE,
+                "n_jobs": 1,
+            },
+            "features": list(MODEL_FEATURES),
+        },
+        path,
+    )
     return path

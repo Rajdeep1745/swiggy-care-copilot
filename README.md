@@ -10,14 +10,17 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B6 complete** — measured business-cost threshold.
+Current scope: **B7 complete** — regularization and feature interpretation.
 Initialization, Part A and B1–B4 are verified; B4/graph work is committed as
 `5e3140f`. The student completed B4 training, CV, graphs and artifact export.
 The student completed B5 searches, comparisons, graphs and tuning-artifact
 export; stored candidate arithmetic and model predictions are verified.
 B5 is committed as `3534ac5`. The student completed the B6 notebook, recorded
 its table/graphs and exported/reloaded threshold evidence without model fitting.
-B7–F have not started.
+B6 is committed as `b189f65`. The student completed B7 fitting, permutation
+scoring and interpretation: L1 has 8 exact zeros; L2 has none. Recorded results
+and four notebook figures are reviewed. Optional B7 model export was not enabled.
+B8–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -164,11 +167,39 @@ require human review, never automatic refund rejection.
 The student's section 5 output is recorded in the modelling report. Exported
 evidence is in `data/processed/risk_threshold_selection.json`; its table,
 champion and threshold agree with the notebook's reload checks. Export is
-protected from replacement and does not alter a model. B7 remains pending a
-separate continuation request. Prediction interfaces are implemented in B9.
+protected from replacement and does not alter a model. B7 is now authorized
+below. Prediction interfaces are implemented in B9.
 
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_thresholds.py
+```
+
+### B7: manual regularization and feature interpretation
+
+Open `notebooks/08_part_b7_regularization_and_importance.ipynb`. The four
+verified preparation cells load B2 data and the saved untuned B4 forest, inspect
+unfitted L1/L2 pipelines and show its actual OOB/top-ten impurity evidence with
+a graph. The forest source remains consistent across all B7 importance reports.
+
+**You run the marked training cell:** both logistic pipelines use the same
+training rows, StandardScaler, C=1.0, liblinear, seed 42 and max_iter=2000, with
+l1_ratio 1.0 for L1 and 0.0 for L2. Review exact-zero counts, removed names and
+the coefficient graphs. The B3 baseline, B5 champion and B6 threshold do not change.
+
+Then run the marked permutation evaluation (no refitting): fixed-forest test
+ROC AUC, 10 repeats, seed 42 and one worker. The report/graphs use the same ten
+training-impurity features. Negative means are retained; mean<=std is only a
+descriptive no-clear-positive-signal flag, not a causal or significance claim.
+No feature selection is made from test importance.
+
+Write the two-sentence business assessment and permutation interpretation, then
+paste section 8's printed Markdown between `<!-- B7_RESULTS_START -->` and
+`<!-- B7_RESULTS_END -->` in the modelling report. Optional export/reload saves
+working interpretation evidence without replacement. The student completed B7;
+B8 follows the requested B7 commit.
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_interpretation.py
 ```
 
 ## Setup
@@ -410,6 +441,9 @@ time and provide its student-facing examples in a runnable notebook. Explain the
 overall purpose, working and output interpretation concisely; assume theory and
 Git are understood. Give theory or line-by-line explanations only when asked.
 Let the student run and review the notebook before implementing the next sub-part.
+From B8 onward, keep notebooks to roughly three or four action steps/cells,
+with short explanations of what happens and why it matters. Keep required
+grading evidence complete in the reports; do not repeat theory or old phases.
 From B3 onward, every comparison of results or models should include appropriate
 graphs alongside its measured table. Keep graphs in notebooks as learning aids;
 the graded Markdown reports retain the full numerical tables and explanations.

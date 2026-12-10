@@ -20,7 +20,10 @@ Saved candidate scores and predictions were independently verified without
 fitting; B5 passed and was committed as `3534ac5`. The student completed the B6
 notebook run, recorded the measured threshold table and exported/reloaded its
 evidence JSON. Threshold 0.2 and its INR 6,465 cost match the serving constant.
-B7–B9 have not started and are not authorized by this documentation/commit task.
+B6 was committed as `b189f65`. The student completed B7 logistic fits,
+permutation evaluation, interpretations and report output. Recorded B7 evidence
+passed review; optional B7 model export was not enabled. B8 preparation is
+authorized after the B7 commit; B9 has not started.
 
 ## B1: customer segmentation workflow
 
@@ -850,8 +853,9 @@ Git whitespace checks also passed. No tests were added or changed during this
 documentation review.
 
 The user requested documentation updates and committing all current B6 work
-only. B7 is not started; this does not claim the whole Part B gate is complete.
-No model training or remote push was performed.
+only. That B6 completion review did not start B7 and did not claim the whole
+Part B gate complete. No model training or remote push was performed. The
+subsequent B7 preparation authorized by the student is recorded below.
 
 ### Historical B6 evaluation verification — 9 December 2026
 
@@ -893,6 +897,218 @@ describes the 9 December preparation snapshot, when B6 changes were uncommitted
 and optional export was still off. The student's subsequent run/export and
 10 December documentation review are recorded separately below.
 
+## B7: regularization and feature interpretation
+
+Use `notebooks/08_part_b7_regularization_and_importance.ipynb`. It loads the
+unchanged B2 split/schema and the saved **untuned B4 Random Forest**. The same
+forest supplies OOB accuracy, training impurity and test permutation importance;
+the tuned B5 XGBoost champion and B6 threshold are not changed. All reusable
+experiment/reporting functions live in `src/train.py`.
+
+### Paired L1/L2 experiment — prepared, not fitted
+
+Both models use separate train-only StandardScaler pipelines, identical B2
+training rows, C=1.0, solver liblinear, max_iter=2000 and random_state=42. In
+the pinned scikit-learn 1.9 API, L1 uses l1_ratio=1.0 and L2 uses 0.0, avoiding
+deprecated penalty arguments. This solver supports both penalties, unlike
+lbfgs for L1. These fresh fits are an interpretation experiment; they do not
+replace the original B3 logistic baseline or reselect an inference model.
+
+`regularization_report` validates matching solver/strength, binary class order
+and the exact 36-column input schema. It counts feature coefficients equal to
+zero exactly, excluding intercepts, and reports each L1-removed feature name.
+Tiny nonzero coefficients remain nonzero. The notebook retains all 36 named
+coefficients and displays sparsity counts plus the largest 15 coefficient
+magnitudes as graphs; that visual subset does not change model inputs.
+
+The student's run produced 8 exact-zero L1 feature coefficients and 0 exact-zero
+L2 coefficients. The exact removed names and matching-strength settings are
+recorded below; all model/scaler fits were performed manually by the student.
+
+### Verified saved-forest preparation evidence
+
+The B4 untuned forest's measured **OOB accuracy is 0.904375**. This is accuracy,
+not ROC AUC; it is not directly comparable to the earlier training/CV AUC gap.
+Its ten largest training impurity features, read from the saved model with the
+actual feature-name mapping, are:
+
+| feature              | impurity importance |
+| -------------------- | ------------------- |
+| delay_ratio          | 0.106848            |
+| delay_min            | 0.106550            |
+| actual_delivery_min  | 0.089860            |
+| value_per_item       | 0.056804            |
+| order_value_inr      | 0.056052            |
+| avg_order_value_inr  | 0.053660            |
+| restaurant_rating    | 0.053448            |
+| delivery_distance_km | 0.053135            |
+| customer_tenure_days | 0.052235            |
+| promised_eta_min     | 0.046943            |
+
+The actual ranking table and bar chart are saved in the notebook's preparation
+section. Names include any one-hot columns if ranked; the helper never drops or
+renames them. Ties sort alphabetically for stable presentation. The student will
+write the required two-sentence business-plausibility assessment after reviewing
+this evidence and the permutation comparison.
+
+### Student-run permutation evaluation — no refitting
+
+`forest_permutation_report` scores the fixed forest on the 800-row test set with
+scoring roc_auc, n_repeats=10, random_state=42 and n_jobs=1. It evaluates all 36
+input columns (360 perturbed scores plus baseline), then reports the **same ten
+features selected earlier by training impurity**, in the same order. No feature
+is selected using test permutation scores and no model is refitted.
+
+Reported values are the mean ROC AUC drop and shuffle standard deviation.
+Negative values are retained. The descriptive `mean <= std` flag indicates no
+clear positive marginal signal under that rule; it is not a significance test,
+confidence interval or proof of no causal effect. Correlated predictors can
+mask contributions, and shuffling a single one-hot column can create unusual
+category combinations. The student must interpret the actual measured results
+without calling uncertain features proven noise or changing the input schema.
+
+The table is accompanied by paired impurity/permutation graphs on separate
+numeric scales. The student ran the experiment and recorded the results below;
+the assistant did not rerun it or select features from its results.
+
+### Student B7 run
+
+Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; Matplotlib 3.10.8
+
+L1 and L2: same B2 training rows, separate train-only StandardScaler fits, liblinear, C=1.0, max_iter=2000, seed=42. L1 l1_ratio=1.0; L2 l1_ratio=0.0. Exact-zero counts exclude intercepts.
+
+### L1/L2 coefficient sparsity
+
+| penalty | solver    | C        | l1_ratio | feature_count | exact_zero_count | nonzero_count |
+| ------- | --------- | -------- | -------- | ------------- | ---------------- | ------------- |
+| L1      | liblinear | 1.000000 | 1.000000 | 36            | 8                | 28            |
+| L2      | liblinear | 1.000000 | 0.000000 | 36            | 0                | 36            |
+
+Exact L1-removed feature names: delivery_distance_km, promised_eta_min, value_per_item, cuisine_category_North Indian, payment_mode_Card, payment_mode_Wallet, segment_1, segment_2.
+
+Forest source: B4 untuned Random Forest; OOB accuracy=0.904375.
+
+### Top ten impurity features
+
+| feature              | impurity_importance |
+| -------------------- | ------------------- |
+| delay_ratio          | 0.106848            |
+| delay_min            | 0.106550            |
+| actual_delivery_min  | 0.089860            |
+| value_per_item       | 0.056804            |
+| order_value_inr      | 0.056052            |
+| avg_order_value_inr  | 0.053660            |
+| restaurant_rating    | 0.053448            |
+| delivery_distance_km | 0.053135            |
+| customer_tenure_days | 0.052235            |
+| promised_eta_min     | 0.046943            |
+
+Business plausibility: Delivery delays and longer waiting times are plausible drivers of customer complaints. Higher order values may also increase customer service expectations.
+
+### Permutation importance for the same ten features
+
+Test ROC AUC scoring; repeats=10, seed=42, n_jobs=1. Means are AUC drops; std is shuffle variation, not a confidence interval.
+
+| feature              | permutation_auc_mean | permutation_auc_std | no_clear_positive_signal |
+| -------------------- | -------------------- | ------------------- | ------------------------ |
+| delay_ratio          | 0.024464             | 0.016650            | False                    |
+| delay_min            | 0.020905             | 0.018623            | False                    |
+| actual_delivery_min  | 0.002396             | 0.008594            | True                     |
+| value_per_item       | -0.003606            | 0.008836            | True                     |
+| order_value_inr      | -0.009357            | 0.007829            | True                     |
+| avg_order_value_inr  | -0.012283            | 0.006063            | True                     |
+| restaurant_rating    | 0.005981             | 0.010928            | True                     |
+| delivery_distance_km | -0.006884            | 0.008266            | True                     |
+| customer_tenure_days | -0.005743            | 0.004108            | True                     |
+| promised_eta_min     | -0.013867            | 0.009113            | True                     |
+
+No clear positive marginal signal under mean<=std: actual_delivery_min, value_per_item, order_value_inr, avg_order_value_inr, restaurant_rating, delivery_distance_km, customer_tenure_days, promised_eta_min.
+
+Interpretation: Only delay_ratio and delay_min show clear positive predictive signals under the chosen criterion, while the remaining eight features exhibit weak or negative importance, suggesting possible redundancy, correlation, or overfitting.
+
+The student ran both logistic fits and permutation scoring manually. Test importance is reporting only; no input feature, model or threshold was selected or changed. The B5 champion and B6 threshold remain unchanged.
+
+The optional explicit save creates `models/interpretation_results.pkl` with
+working L1/L2 pipelines, coefficient tables, forest OOB/importance evidence and
+permutation settings. It refuses replacement and includes reload checks. The
+forest is referenced from its B4 archive; it is not overwritten. No B7 artifact
+has been created by the assistant, and no final model_v1/v2 files are produced.
+
+### B7 completion review — 11 December 2026
+
+**Gate: PASS — B7. ML audit: PASS for source and recorded experiment evidence.**
+
+The executed notebook and report agree on 36 coefficient mappings, 8 exact L1
+zeros, 0 L2 zeros and all removed feature names. The two regularized models saw
+3,200 training rows; recorded optimizer iterations were 16 for L1 and 7 for L2.
+The ten impurity names/values and OOB accuracy independently match the saved B4
+forest. The recorded permutation means/stds and descriptive flags agree with
+the report; eight features have no clear positive signal under the stated rule.
+All four saved figures were reviewed. The two-sentence business assessment and
+the permutation interpretation are present, without changing model inputs.
+
+The optional interpretation-model export was not enabled. Coefficient and
+permutation evidence was therefore checked against the executed notebook and
+reporting code, not independently recomputed from saved L1/L2 pipelines.
+No fitting or permutation rerun was performed during review.
+
+| Check                                              | Evidence                                                                             | Status                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------- |
+| Same-strength L1/L2 and exact-zero names           | Student-run liblinear/C=1 pipelines; 36-row mapping and 8/0 counts                   | PASS                  |
+| Consistent forest/OOB/top-ten evidence             | Saved B4 forest matches table and notebook                                           | PASS                  |
+| Same-feature permutation report and interpretation | Ten matching names, retained negatives, explicit uncertainty and reporting-only rule | PASS for recorded run |
+
+Commands:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b7_recorded.py
+docker compose run --rm care python -m pytest -q
+```
+
+The pre-commit suite passed **120 tests in 7.52 s**, without warnings. The user
+requested committing all B7 work before B8. No push was performed.
+
+### Historical B7 preparation verification — 10 December 2026
+
+The following is the earlier snapshot before the student's successful run.
+
+**Gate: PENDING — B7 manual fits and permutation results. ML audit: PASS for
+non-training configuration/mapping/report arithmetic; real B7 results UNVERIFIED.**
+
+| Criterion          | Requirement                                                           | Evidence                                                                    | Status                   | Action needed                                            |
+| ------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| B.7-regularization | Same training data, solver and comparable C                           | Unfitted paired liblinear pipelines inspected; wrapper stand-in checks pass | PASS for preparation     | Student performs two fits                                |
+| B.7-coefficients   | Exact-zero counts and exact feature names                             | Mapping/zero/intercept tests pass on stand-ins                              | PENDING for real results | Student runs report cells                                |
+| B.7-forest         | OOB score and ten impurity features from the same forest              | Actual saved B4 forest read without fitting; table/graph above              | PASS for source evidence | Student writes two-sentence business assessment          |
+| B.7-permutation    | Test ROC AUC, same ten features, repeat/seed settings and limitations | Scorer/worker/repeat/mapping stand-in checks pass; no real shuffles run     | PENDING                  | Student runs permutation scoring and interprets mean/std |
+
+Actual commands:
+
+```powershell
+.\.venv\Scripts\python.exe .cache/verify_b7_preparation.py
+docker compose run --rm care python -m pytest -q
+```
+
+All 11 B7 notebook code cells passed syntax parsing. Only the first 4 preparation
+cells executed in the approved native graph environment, with all model/scaler
+fits and real permutation calls blocked. Those cells have actual saved outputs,
+including one visually inspected impurity graph. Both regularization fits,
+coefficient outputs and test permutation experiment remain unexecuted. Protected
+raw/processed/model hashes were unchanged; no B7 artifact exists.
+
+The full Docker suite passed **120 tests in 8.13 s**, with no warnings: 35 Part A,
+20 B1, 11 B2, 21 B3, 7 B4, 9 B5, 9 B6 and 8 B7 cases. B7 checks configuration,
+two-fit orchestration, exact zeros versus tiny nonzeros, intercept exclusion,
+strength/schema mismatches, actual feature-name ordering, ROC-AUC permutation
+arguments, retained negative means, descriptive flags and temporary export
+protection. All fitting/experiment execution in those cases uses stand-ins.
+
+Native preparation used Python 3.11.9, NumPy 2.4.6, pandas 3.1.1, scikit-learn
+1.9.1 and Matplotlib 3.10.8. No dependencies were added. B6 is committed as
+`b189f65`; B7 changes are uncommitted. No model fitting, real permutation
+scoring or push was performed by the assistant. Stop before B8 until B7 is
+reviewed and continuation requested.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -908,10 +1124,9 @@ overwrite existing B1 artifacts.
 
 ## Remaining Part B work
 
-B7–B9 (interpretation, fairness, registry and inference) remain pending. This
-document does not claim a passing Part B phase gate. The user requested updating
-documentation and committing B6 only; no B7 work is started. All model training,
-CV and search fitting remain manual by the student.
+B8–B9 (fairness, registry and inference) remain pending. This document does not
+claim a passing Part B phase gate. B8 is authorized after the B7 commit. All
+model training, CV and search fitting remain manual by the student.
 
 ## Historical preparation verification — before the student's manual run
 
