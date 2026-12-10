@@ -25,7 +25,9 @@ permutation evaluation, interpretations and report output. Recorded B7 evidence
 passed review; optional B7 model export was not enabled. B7 was committed as
 `7e6f45b`. B8 fairness code and a concise four-cell notebook are implemented and
 verified without fitting; the student completed execution and pasted the report.
-B8 is complete and B9 versioning/inference is authorized.
+B8 is complete and committed as `03bf006`. The student completed B9 export,
+ran its four action cells and pasted the report. Canonical versions, registry,
+inference and the Part B gate pass completion review. Part C is not authorized.
 
 ## B1: customer segmentation workflow
 
@@ -1183,8 +1185,8 @@ The required precision comparison is reported separately from formal equalized o
 
 ### B8 verification — 11 December 2026
 
-**Gate: PENDING — student review. ML audit: PASS for measured subgroup arithmetic
-and fixed-model evaluation.** All four notebook cells executed without fitting;
+**Gate: PASS — B8. ML audit: PASS for measured subgroup arithmetic
+and fixed-model evaluation.** The student completed execution and pasted the report. All four notebook cells executed without fitting;
 the graph was visually inspected and protected artifact hashes were unchanged.
 Native execution used Python 3.11.9, pandas 3.1.1 and scikit-learn 1.9.1, with
 the approved notebook Matplotlib dependency. No dependencies were added.
@@ -1207,6 +1209,172 @@ and four gaps from the saved champion and fixed holdout. The pasted table agrees
 The full Docker suite passed **127 tests in 8.47 s**. B8 is ready for the
 explicitly requested commit; B9 is authorized. No training or model changes occurred.
 
+## B9: model versioning and reusable inference
+
+**Gate: PASS — B9.** B8 was committed as `03bf006`; the student completed B9
+and requested checking the report, updating documentation and committing all
+B9 work. No model/scaler fitting was performed during verification.
+
+Run all four cells of `notebooks/10_part_b9_versioning_and_inference.ipynb`.
+It reuses the existing fitted models selected only by five-fold training ROC AUC:
+**v1 logistic regression** (best untuned baseline) and **v2 tuned XGBoost**.
+`save_model_versions()` writes both joblib bundles plus the measured registry
+without replacing existing files. Each bundle contains the pipeline, exact
+36-column feature schema, operational threshold and provenance/metrics.
+The registry states the training source and fixed 3,200 training IDs, model,
+key hyperparameters, measured ROC AUC/F1, evaluation threshold and export date.
+Registry F1 is measured at 0.5 to match B3/B5; serving flags use the B6 threshold
+0.2. The graph accompanies the version metric table in the notebook.
+
+`src/predict.py` implements `load_model(version)`, `predict_one(order_dict)`
+and `predict_batch(input_csv, output_csv)`. Inference validates complete cleaned
+fields/types, reuses `build_features`, looks up the saved customer segment,
+aligns all 36 features and calls the fitted v2 pipeline. Unknown customers and
+invalid fields are rejected. Optional target/supplied derived fields are ignored.
+Both modes use `>= RISK_THRESHOLD`. Batch returns `order_id`, `risk_probability`
+and boolean `flag` in original row order, writing the same values to a new CSV.
+Models/mapping are cached; `clear_prediction_cache()` explicitly refreshes them.
+No statistics are fitted during loading, export or inference.
+
+**Importance:** versioning makes each result traceable to its model and feature
+contract. Matching single/batch outputs establishes consistent scoring for the
+later agent, API and offline review. A flag requests human review, never an
+automatic refund or rejection.
+
+### B9 model versioning and inference run
+
+| version | file         | training_data                                             | model               | key_hyperparameters                                                                                                         | roc_auc  | f1       | evaluation_threshold | date       |
+| ------- | ------------ | --------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | -------------------- | ---------- |
+| v1      | model_v1.pkl | data/processed/orders_model.csv (fixed 3200 training IDs) | logistic_regression | C=1.0, l1_ratio=0.0, solver=lbfgs, max_iter=2000                                                                            | 0.790111 | 0.342857 | 0.500000             | 2026-12-11 |
+| v2      | model_v2.pkl | data/processed/orders_model.csv (fixed 3200 training IDs) | xgboost             | n_estimators=300, max_depth=2, learning_rate=0.03, subsample=0.7, colsample_bytree=1.0, reg_lambda=10.0, min_child_weight=1 | 0.792793 | 0.361905 | 0.500000             | 2026-12-11 |
+
+Both versions loaded. Active model=v2; risk threshold=0.2 (>=).
+20 fixed varied orders: maximum single/batch gap=0; CSV round-trip gap=0. Flags and row order agree.
+
+Importance: saved versions preserve the exact fitted pipelines and 36-feature schema. Single-order and CSV predictions share stateless feature engineering and the saved customer-segment lookup; no training or refitting occurs. Unknown customers are rejected rather than guessed.
+
+Models were selected by training CV only. Registry F1 uses 0.5; serving uses the B6 test-selected 0.2 threshold, which may be optimistic. Synthetic data, global cleaning/segmentation, customer overlap and post-delivery features limit generalization. High-risk flags require human review. Full timing/API checks belong to Part F.
+
+### Historical B9 preparation verification — 11 December 2026
+
+The following describes preparation before the student exported the canonical
+versions; its pending statuses are superseded by the completion review below.
+
+**ML audit: PASS for temporary export/reload, feature parity and inference
+checks; canonical B9 artifacts and the full Part B gate remain PENDING.**
+
+| Criterion                                 | Evidence                                                                                                            | Status           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| B.9 CV-only version selection             | Saved training CV selects logistic v1 and tuned XGBoost v2                                                          | PASS             |
+| B.9 serialization and registry            | Real fitted sources exported/reloaded in temporary roots; actual metrics match B3/B5                                | PASS (temporary) |
+| B.9 complete cleaned-order validation     | Missing fields, bad types/categories, unknown customers and empty batches rejected                                  | PASS             |
+| B.9 shared feature contract               | 20 predictions match their saved training-feature rows within 1e-9                                                  | PASS             |
+| B.9 single/batch parity                   | 20 fixed rows spanning the table and both city tiers; maximum difference 0, CSV difference 0; flags/order identical | PASS             |
+| B.9 no fitting or protected-file changes  | Fit methods forbidden during tests/notebook check; existing raw/processed/model SHA-256 hashes unchanged            | PASS             |
+| B.9 canonical model versions and registry | Created by the student's first notebook cell                                                                        | PENDING          |
+| B.9 student report and full B gate        | Paste cell 4 output above, then request review                                                                      | PENDING          |
+
+Commands executed: `docker compose run --rm care python -m pytest -q
+tests/test_prediction.py` (**16 passed in 3.42 s**), then
+`docker compose run --rm care python -m pytest -q` (**143 passed in 8.71 s**).
+Native notebook/graph verification:
+`.venv/Scripts/python.exe .cache/verify_b9_notebook.py` executed all four cells
+in a temporary workspace, using the approved notebook environment; the graph
+was visually inspected. The delivered notebook is left unexecuted for the
+student's canonical export. The `.cache` helper is temporary audit tooling;
+reproduce the workflow through the delivered notebook and committed tests.
+No dependencies were added. New B9 work is uncommitted pending student review.
+
+Synthetic data, full-data cleaning/segmentation, repeated customers across the
+order split and post-delivery features remain limitations. Threshold 0.2 was
+selected using the prescribed test cost and may be optimistic. B8 fairness
+findings remain indicative. No additional selection or fitting occurred. Full
+100-call/4,000-row timing and HTTP checks belong to Part F, not this step.
+
+### B9 completion review — 11 December 2026
+
+**Gate: PASS — B9. ML audit: PASS for saved model provenance, registry metrics,
+shared inference features and numerical parity.** The pasted report is correct;
+no reported metric required correction. Four nonempty notebook code cells have
+saved execution counts and successful outputs; the extra empty trailing cell
+is harmless and is preserved. The actual version comparison graph was visually
+inspected and agrees with the numerical table.
+
+| Criterion ID   | Requirement                                                    | Evidence                                                                                                             | Status | Action needed |
+| -------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
+| B.9-versions   | Both real fitted versions load                                 | `load_model("v1")` and `load_model("v2")`; all 800 holdout scores exactly match the saved B4/B5 source pipelines     | PASS   | None          |
+| B.9-registry   | Actual model, settings, training source, date and metrics      | Both bundle metadata rows match `models/model_registry.md` and the pasted report                                     | PASS   | None          |
+| B.9-features   | Reuse training preprocessing with no fitting                   | Cleaned-input inference reproduces the exact 4,000 x 36 saved modelling feature table, including order and dtype     | PASS   | None          |
+| B.9-parity     | At least 20 orders; 1e-9 in memory, 1e-6 after CSV             | Fixed rows spanning all 4,000 orders and both city tiers; maximum differences 0 and 0; flags and row order identical | PASS   | None          |
+| B.9-validation | Input and artifact errors, target exclusion, safe output paths | 16 focused B9 tests in the full suite; missing fields, unknown IDs, bad types/schema and overwrite rejection covered | PASS   | None          |
+| B.9-protection | No fitting or changes to source data/models during audit       | Fit methods prohibited; generator/raw/processed/model SHA-256 hashes unchanged before/after audit                    | PASS   | None          |
+
+Independent canonical metrics: v1 ROC AUC **0.790111065405183**, F1 at 0.5
+**0.34285714285714286**; v2 ROC AUC **0.7927930892636774**, F1 at 0.5
+**0.3619047619047619**. Operational serving remains v2 at threshold **0.2**.
+These reproduce B3/B5 and the student's registry; neither version was selected
+using test performance. No new graph was needed: the executed notebook already
+contains the comparison graph accompanying the metric table.
+
+Commands executed from the repository root:
+
+```powershell
+docker compose run --rm care python -m pytest -q
+docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b9_saved.py
+```
+
+The full suite passed **143 tests in 9.21 s**. The saved-evidence audit rechecked
+B1, B3, B4, B5, B6 and recorded B7 evidence, then checked the fixed B2 split,
+canonical B9 bundles/registry, all-row feature parity, B8 fairness and 20-order
+inference parity. An initial notebook audit assumed exactly four code cells;
+it was corrected to count nonempty cells after observing the harmless trailing
+empty cell. The corrected audit passed; no project logic or student evidence
+was changed for that check. `.cache` audit scripts/logs are temporary and are
+not committed; reproduce B9 via the delivered notebook and pytest suite.
+
+Changed B9 paths: `src/predict.py`, `tests/test_prediction.py`,
+`notebooks/10_part_b9_versioning_and_inference.ipynb`, `models/model_v1.pkl`,
+`models/model_v2.pkl`, `models/model_registry.md`, `README.md` and this report.
+The user authorized committing all these changes. No push or Part C work was
+requested or performed.
+
+## Part B completion gate — 11 December 2026
+
+**Gate: PASS — Part B. ML audit: PASS within the recorded-run verification
+limits below.** This is a project gate, not a grading guarantee or authorization
+to begin Part C.
+
+| Criterion ID   | Requirement                                                               | Evidence                                                                                                                                                           | Status | Action needed |
+| -------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
+| B.1            | K=2–6 scores, justified K, named profiles and reproducible saved segments | B1 report/notebook; K=3 inertia/silhouette recomputed, saved pipeline labels and 1,048-customer mapping match, joined orders reproduce                             | PASS   | None          |
+| B.2            | Fixed 80/20 stratified split and numeric segment encoding                 | Exact saved membership validated; train 2,858/342 and test 715/85 negatives/positives; exact 36-feature contract                                                   | PASS   | None          |
+| B.3            | Naive accuracy and scaled logistic metrics/confusion matrix               | B3 measured tables and saved-pipeline evaluation; scaler statistics checked against the 3,200 training rows                                                        | PASS   | None          |
+| B.4            | Three baselines, training-only five-fold CV and overfitting assessment    | Saved fold mean/std arithmetic and all train/test comparison predictions rechecked; pipeline/CV configuration tests                                                | PASS   | None          |
+| B.5            | Required searches, combinations, parameters and CV champion               | Saved 9 RF and 12 XGBoost candidates/fold arithmetic, best parameters and fitted-estimator metrics verified; v1/v2 selected by CV                                  | PASS   | None          |
+| B.6            | Four threshold costs and cheapest shared threshold                        | Recomputed costs 6,465 / 7,260 / 7,455 / 7,935 INR; threshold 0.2 unique minimum, same serving constant                                                            | PASS   | None          |
+| B.7            | L1/L2 zeros, forest OOB, impurity/permutation and interpretation          | Executed notebook/report: L1 8 exact zeros, L2 0; 36 coefficient mappings; same 10 importance features and low-signal arithmetic checked; OOB 0.904375             | PASS   | None          |
+| B.8            | Group sizes, positive counts, rates/gaps, acceptability and mitigation    | Canonical v2 reproduces all rates/gaps at 0.2; Metro 634/67 and Tier-2 166/18 orders/positives; 10.779436 pp recall gap requires review                            | PASS   | None          |
+| B.9            | Both joblib versions, registry and shared single/batch inference          | Canonical audit above; actual registry metrics and 20-row strict parity                                                                                            | PASS   | None          |
+| B-AC-report    | All required measured tables and interpretations                          | B1–B9 sections above; confusion counts, CV/search, costs, interpretation and fairness tables present; notebook comparison graphs supplement them                   | PASS   | None          |
+| B-AC-integrity | Correct selection, preprocessing and disclosed limitations                | CV-only model selection; train-fitted modelling scaler/pipelines; explicit required test-threshold exception and global preprocessing/customer-overlap limitations | PASS   | None          |
+| B-AC-artifacts | Versions load; registry agrees; threshold is cheapest                     | `models/model_v1.pkl`, `models/model_v2.pkl`, `models/model_registry.md`, B6 evidence JSON and canonical audit                                                     | PASS   | None          |
+| B-AC-checks    | Available tests pass without training                                     | Full Docker suite: 143 passed; protected file hashes unchanged during saved-evidence audit                                                                         | PASS   | None          |
+
+Verification limits: no scaler/model/CV/search fit was repeated. K=2–6 candidate
+scores other than saved K=3 and B7 L1/L2/permutation measurements are checked
+against the student's executed notebook/report, not independently regenerated.
+B7 optional interpretation-model export was not enabled. Saved fold/candidate
+arithmetic and fitted-model metrics were independently checked; those checks
+do not amount to a fresh training reproduction. Existing B1–B8 review records
+and commits remain the provenance for the student's manual runs.
+
+Required limitations remain: synthetic data; deliberate all-data cleaning and
+segmentation; 468 shared customers across the mandated order split; actual
+post-delivery features; optimistic test-selected threshold; small fairness
+positive groups. Flags require human review. Part F will measure actual
+100-call/4,000-row timing and API behavior; no speedup or API acceptance is
+claimed here. No new dependencies, model tuning or changes to raw data occurred.
+
 ## Limitations and inference contract
 
 Full-customer scaling and clustering, before the later order split, are
@@ -1220,11 +1388,11 @@ assigned. The saved pipeline contains both the scaler and K-Means for
 reproducibility. Export checks its labels against the mapping and refuses to
 overwrite existing B1 artifacts.
 
-## Remaining Part B work
+## Next authorized work
 
-B9 versioning/inference and the full Part B gate remain pending. The student
-authorized B9 after completing B8. All model
-training, CV and search fitting remain manual by the student.
+Part B is complete and the gate passes. Stop here: Part C requires the user
+to authorize continuation. All future model training, CV and search fitting
+remain manual by the student. Timing and HTTP checks remain in Part F.
 
 ## Historical preparation verification — before the student's manual run
 

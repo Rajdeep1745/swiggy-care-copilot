@@ -10,7 +10,7 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **B8 review** — city-tier fairness at the fixed risk threshold.
+Current scope: **Part B complete** — gate passed; awaiting authorization for Part C.
 Initialization, Part A and B1–B4 are verified; B4/graph work is committed as
 `5e3140f`. The student completed B4 training, CV, graphs and artifact export.
 The student completed B5 searches, comparisons, graphs and tuning-artifact
@@ -21,7 +21,10 @@ B6 is committed as `b189f65`. The student completed B7 fitting, permutation
 scoring and interpretation: L1 has 8 exact zeros; L2 has none. Recorded results
 and four notebook figures are reviewed. Optional B7 model export was not enabled.
 B7 is committed as `7e6f45b`. B8's four-cell notebook and fairness tables/graph
-are verified without fitting; student review remains pending. B9–F have not started.
+are verified without fitting; the student completed execution and pasted the report.
+B8 is committed as `03bf006`. The student completed B9 export and pasted the
+report. Both version files, registry, inference contracts and the Part B gate
+are verified. Parts C–F have not started.
 Part A evidence is in
 `docs/data_audit.md`, `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
@@ -219,6 +222,45 @@ changed. Existing tests:
 ```powershell
 docker compose run --rm care python -m pytest -q tests/test_fairness.py
 ```
+
+### B9: versioning and inference — four cells, no training
+
+The student completed `notebooks/10_part_b9_versioning_and_inference.ipynb`.
+Its four steps are available for reproduction:
+
+1. Export/reload `models/model_v1.pkl`, `models/model_v2.pkl` and `models/model_registry.md`.
+2. Inspect the version table/graph and one cleaned-order prediction.
+3. Verify 20 fixed orders: single/batch agreement, CSV precision, flags and row order.
+4. Paste the printed text between `B9_RESULTS_START` and `B9_RESULTS_END` in `docs/modelling_report.md`.
+
+The importance is reproducibility: saved fitted pipelines and a fixed feature
+schema make the later agent/API use the same predictions. `src/predict.py`
+reuses Part A features and saved segments, rejects unknown customers, caches
+trusted models/mapping and performs no fitting. `load_model("v1")` returns the
+best untuned logistic pipeline; `load_model("v2")` returns tuned XGBoost.
+`predict_one(record)` returns a float. `predict_batch(input_csv, output_csv)`
+returns a DataFrame with `order_id`, `risk_probability` and `flag`, preserving
+input order. Relative paths resolve from the repository root. Output files
+must be new; input/previous outputs are never overwritten. Batch CSVs contain
+complete cleaned-order fields, including a True/False `is_high_value_order`;
+the optional target and supplied derived columns are ignored.
+
+Registry F1 uses threshold 0.5 to match B3/B5. Operational flags use v2 and
+`RISK_THRESHOLD=0.2` with `>=`, requiring human review. After intentional model
+replacement between runs, call `clear_prediction_cache()` or restart Python.
+Only load trusted local joblib artifacts.
+
+Completion verification: all **143 Docker tests passed in 9.21 s**, including
+16 focused B9 tests. Both canonical versions load and match their source models
+and the pasted registry metrics. All 4,000 cleaned rows reproduce the saved
+36-feature table. On 20 fixed varied orders, the single/batch maximum difference
+is **0**, CSV round-trip difference **0**, with identical flags and row order.
+The executed notebook graph was visually inspected. No fitting occurred.
+
+**Part B gate: PASS.** The complete criterion checklist and verification limits
+are in `docs/modelling_report.md`. Training CV/candidate fits and B7 experiments
+were not rerun; saved outputs and arithmetic were checked. Part C requires user
+authorization. Full timings/API checks remain in Part F.
 
 ## Setup
 
