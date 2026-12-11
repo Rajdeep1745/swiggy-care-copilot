@@ -4,19 +4,19 @@ Gate: PASS — Initialization technical verification.
 
 ## Scope and decisions
 
-I read the project instructions, the complete `plan.md` including Appendix A,
-and the verification and test-code policies. I limited this stage to
+Read the project instructions, the complete `plan.md` including Appendix A,
+and the verification and test-code policies. Limited this stage to
 Initialization. The parent instruction files remain untouched and outside Git.
 The generator and canonical raw data belong to Part A.
 
-I selected Docker Desktop, WSL 2 and Python 3.11, installed the system
+Selected Docker Desktop, WSL 2 and Python 3.11, installed the system
 prerequisites, and used manual verification rather than automated test code for
 Initialization. Docker is now available and is the canonical experiment runtime;
 the native environment is being verified as the required reproduction route, not
 used to bypass a Docker blocker. No remotes or remote publication have been
 changed.
 
-At this stage, I kept further changes unstaged for review before committing.
+At this stage, kept further changes unstaged for review before committing.
 Existing commit `250f069` is kept unchanged. Parent instructions and plan have
 not been edited.
 
@@ -24,10 +24,10 @@ not been edited.
 
 Actual Docker API inspection returned Docker Desktop 4.102.0, client/server
 29.10.1, context `desktop-linux`, Linux amd64, and WSL 2 kernel
-`6.18.58.1-microsoft-standard-WSL2`. Compose reports 5.8.1. My recorded output
+`6.18.58.1-microsoft-standard-WSL2`. Compose reports 5.8.1. The recorded output
 shows WSL 3.0.5.0. Native Python 3.11.9 and pip 24.0 are available.
 
-My initial shell inherited an older PATH. I located Docker in my
+The initial shell inherited an older PATH. Located Docker in the
 Programs/DockerDesktop/resources/bin directory. Docker's directory was prepended
 to PATH for individual commands only, so the credential helper could be found;
 no persistent system setting was changed. Network and Docker access require
@@ -116,8 +116,7 @@ working-tree changes, remotes, reports, tests, or configuration to preserve.
 | `wsl --status` / `wsl --list --verbose` | Windows Subsystem for Linux is not installed                         |
 
 The Docker executable was not discoverable on PATH. The standard installation
-path and process checks do not rule out every possible custom installation. I
-read-only `Get-CimInstance` queries for Windows edition, RAM and CPU
+path and process checks do not rule out every possible custom installation. Read-only `Get-CimInstance` queries for Windows edition, RAM and CPU
 virtualization returned access errors; those hardware prerequisites remain
 unverified and require a manual check.
 
@@ -132,18 +131,18 @@ Required CSV, Markdown, `.pkl`, and `.pt` artifacts are not broadly ignored.
 
 | Criterion ID | Requirement                                 | Evidence                                                                                            | Status | Action needed                                |
 | ------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
-| INIT-01      | Git on main; preserve history/remotes       | Final status on main; original commit 250f069 unchanged; no remote                                  | PASS   | I review and commit changes                  |
+| INIT-01      | Git on main; preserve history/remotes       | Final status on main; original commit 250f069 unchanged; no remote                                  | PASS   | Review and commit changes                    |
 | INIT-02      | Plan available, correct repository boundary | Parent plan and instructions remain outside repository; no parent .git                              | PASS   | Keep parent files untouched                  |
 | INIT-03      | Initial skeleton, README, ignore rules      | Required initial directories and five README headings; caches ignored and artifact examples allowed | PASS   | Future files belong to their phases          |
 | INIT-04      | Python and exact approved dependency pins   | requirements.txt; successful native/container installs, pip checks and all 14 imports               | PASS   | Data fidelity check belongs to Part A        |
 | INIT-05      | Single care service and persistent storage  | Compose config validation; independent container/host probe reads                                   | PASS   | No ports until Part F                        |
 | INIT-06      | Build and disposable Python invocation      | Final CPU-only image built; Python 3.11.18 printed                                                  | PASS   | No additional setup command required         |
 | INIT-07      | Native reproduction route                   | Python 3.11.9 .venv, pip check, imports and CPU tensor operation                                    | PASS   | Full data/model reproduction is future scope |
-| INIT-08      | Docker learning and scope                   | README explains instructions, mounts, volume, commands and rebuilds                                 | PASS   | I review any unclear setup steps             |
+| INIT-08      | Docker learning and scope                   | README explains instructions, mounts, volume, commands and rebuilds                                 | PASS   | Review any unclear setup steps               |
 
 No automated tests exist or were executed (0 tests). Manual verification was
 used; test code was explicitly declined. No experiments were run, so the ML
-experiment audit is not applicable yet. I limited the capstone verification to
+experiment audit is not applicable yet. Limited the capstone verification to
 Initialization; all Parts A–F criteria remain PENDING future scope.
 
 Manual foundation checks confirmed every scaffold path exists and all five
@@ -208,4 +207,4 @@ cross-platform reproducibility, embedding download/offline use, model training,
 tests for later phases, and API serving have not been verified and must be
 checked in their owning phases. No data-generation command was executed.
 
-I completed the Initialization review before starting Part A.
+Completed the Initialization review before starting Part A.

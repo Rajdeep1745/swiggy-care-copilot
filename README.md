@@ -10,38 +10,36 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **Part B complete** — I have passed the gate and have not started
-Part C. Initialization, Part A and B1–B4 are verified; B4/graph work is
-committed as `5e3140f`. I completed B4 training, CV, graphs and artifact export.
-I completed B5 searches, comparisons, graphs and tuning-artifact export; stored
+Current scope: **Part B complete** — Passed the gate; Part C had not started at that checkpoint. Initialization, Part A and B1–B4 are verified; B4/graph work is
+committed as `5e3140f`. Completed B4 training, CV, graphs and artifact export.
+Completed B5 searches, comparisons, graphs and tuning-artifact export; stored
 candidate arithmetic and model predictions are verified. B5 is committed as
-`3534ac5`. I completed the B6 notebook, recorded its table/graphs and
+`3534ac5`. Completed the B6 notebook, recorded its table/graphs and
 exported/reloaded threshold evidence without model fitting. B6 is committed as
-`b189f65`. I completed B7 fitting, permutation scoring and interpretation: L1
+`b189f65`. Completed B7 fitting, permutation scoring and interpretation: L1
 has 8 exact zeros; L2 has none. Recorded results and four notebook figures are
 reviewed. Optional B7 model export was not enabled. B7 is committed as
 `7e6f45b`. B8's four-cell notebook and fairness tables/graph are verified
-without fitting; I completed execution and recorded the results. B8 is committed
-as `03bf006`. I completed B9 export and recorded the results. Both version
+without fitting; completed execution and recorded the results. B8 is committed
+as `03bf006`. Completed B9 export and recorded the results. Both version
 files, registry, inference contracts and the Part B gate are verified. Parts C–F
 have not started. Part A evidence is in `docs/data_audit.md`,
 `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
 ### B1: manual learning workflow
 
-I open `notebooks/02_part_b1_customer_segmentation.ipynb` with the pinned
+Open `notebooks/02_part_b1_customer_segmentation.ipynb` with the pinned
 project kernel and run its cells in order. `src/segments.py` validates one row
-per customer, compares K=2–6, fits my chosen scaler/K-Means pipeline, profiles
+per customer, compares K=2–6, fits the chosen scaler/K-Means pipeline, profiles
 the groups and supports explicit export. Imports perform no training or file
 writes.
 
-All model fitting, including clustering and scaler fitting, is run manually by
-me. I inspect inertia and silhouette before entering K and a 2–4 sentence
-justification; name each segment from its measured profile. I copy the printed
+All model fitting, including clustering and scaler fitting, is run manually. Inspect inertia and silhouette before entering K and a 2–4 sentence
+justification; name each segment from its measured profile. Copy the printed
 Markdown tables and actual environment versions into `docs/modelling_report.md`.
 The notebook's export switch defaults to off and refuses to replace saved B1
-artifacts. After deliberate export, run the reload checks and save my notebook
-outputs. I completed this run with K=3; measured results and saved artifact
+artifacts. After deliberate export, run the reload checks and save the notebook
+outputs. Completed this run with K=3; measured results and saved artifact
 verification are recorded in `docs/modelling_report.md`.
 
 To check the B1 data contracts without training:
@@ -52,12 +50,12 @@ docker compose run --rm care python -m pytest -q tests/test_segments.py
 
 These tests forbid real scaler/K-Means fitting and use test doubles for
 candidate orchestration. They do not establish clustering quality or
-trained-artifact reproducibility. Full measured verification follows my manual
+trained-artifact reproducibility. Full measured verification follows the manual
 run.
 
 ### B2: fixed split and model inputs
 
-I open `notebooks/03_part_b2_split_and_features.ipynb`. It imports
+Open `notebooks/03_part_b2_split_and_features.ipynb`. It imports
 `src/train.py`, splits the existing B1 order table 80/20 with target
 stratification and seed 42, and prepares 36 ordered numeric predictors. Segment
 is one-hot encoded; IDs, target, date and duplicate raw categorical
@@ -66,7 +64,7 @@ factory for later manual training/CV. No model or scaler fitting is performed in
 this notebook.
 
 The verified split has 3,200 training orders (342 refund requests) and 800 test
-orders (85 requests). I completed all eight notebook cells in native Python,
+orders (85 requests). Completed all eight notebook cells in native Python,
 exported membership/schema and passed its reload checks. The measured results
 are recorded in the modelling report. Existing contract files cannot be
 overwritten by the export helper; later tasks reuse these memberships.
@@ -77,13 +75,12 @@ docker compose run --rm care python -m pytest -q tests/test_train.py
 
 ### B3: naive baseline and manual logistic training
 
-I open `notebooks/04_part_b3_logistic_baseline.ipynb` and run its cells in
+Open `notebooks/04_part_b3_logistic_baseline.ipynb` and run its cells in
 order. It validates the saved B2 contract, measures the always-no-refund
 baseline (89.375% accuracy but zero refund recall), and shows an unfitted scaled
-logistic pipeline. **I execute the clearly marked training cell myself.** It
+logistic pipeline. **Execute the clearly marked training cell manually.** It
 fits only X_train/y_train; evaluation uses the same X_test/y_test with threshold
-0.5. I completed all eight notebook cells and exported the fitted baseline. I
-checked the saved model by prediction only, without refitting.
+0.5. Completed all eight notebook cells and exported the fitted baseline. Checked the saved model by prediction only, without refitting.
 
 The real metrics and labelled confusion matrix are recorded in
 `docs/modelling_report.md`: precision 0.900000, recall 0.211765, F1 0.342857 and
@@ -102,13 +99,13 @@ docker compose run --rm care python -m pytest -q tests/test_baselines.py
 
 ### B4: ensemble comparison and manual cross-validation
 
-I open `notebooks/05_part_b4_ensembles_and_cv.ipynb`. Its first four cells
+Open `notebooks/05_part_b4_ensembles_and_cv.ipynb`. Its first four cells
 validate B2 memberships, load and verify the fitted B3 logistic model, inspect
 untuned RF/XGBoost settings and show five stratified training folds. These
-preparation cells were verified without fitting. I subsequently completed the
+preparation cells were verified without fitting. Subsequently completed the
 manual run with real saved outputs, including the three comparison graphs.
 
-**I run both marked training cells myself:** the first fits Random Forest and
+**Run both marked training cells manually:** the first fits Random Forest and
 CPU XGBoost on the training set, and the second performs 15 fresh CV fits (three
 models × five folds). Logistic scaling remains inside the cloned pipeline;
 RF/XGBoost use passthrough. CV and estimators each use one worker. No tuning or
@@ -116,13 +113,13 @@ test-based model selection occurs here.
 
 B4 section 6a adds test metric bars, training/CV/test AUC comparisons and
 ROC/precision–recall curves. CV error bars show fold standard deviation, not
-confidence intervals. The graphs use only actual results from my manual run.
+confidence intervals. The graphs use only actual results from the manual run.
 
-I review the comparison, enter an overfitting assessment for each model, and
+Review the comparison, enter an overfitting assessment for each model, and
 paste section 8's output between `<!-- B4_RESULTS_START -->` and
 `<!-- B4_RESULTS_END -->` in `docs/modelling_report.md`. An optional explicit
 save preserves intermediate models and CV evidence with overwrite protection and
-a reload check. I have completed these steps; saved predictions and CV
+a reload check. Completed these steps; saved predictions and CV
 arithmetic independently match the report. Logistic regression has the highest
 untuned mean training CV AUC (0.763641); test metrics are descriptive only. B5
 follows the B4 commit.
@@ -133,9 +130,9 @@ docker compose run --rm care python -m pytest -q tests/test_ensembles.py
 
 ### B5: manual tuning and CV-only model selection
 
-I open `notebooks/06_part_b5_tuning.ipynb`. Its four verified preparation cells
+Open `notebooks/06_part_b5_tuning.ipynb`. Its four verified preparation cells
 load B2 data and B4 evidence, inspect the fixed spaces and validate shared
-training folds. **I run both marked search-fit cells myself.** RF evaluates 9
+training folds. **Run both marked search-fit cells manually.** RF evaluates 9
 grid candidates and XGBoost samples 12 candidates from 2,187 combinations;
 five-fold CV plus each winner's final refit totals 107 fits.
 
@@ -145,10 +142,10 @@ where the best untuned baseline still scores above the tuned champion, while
 honoring the brief's tuned-champion requirement. Threshold remains 0.5 until B6.
 
 Tables are accompanied by CV before/after, test-metric and ROC/precision–recall
-graphs. I record section 9's printed Markdown between
+graphs. Record section 9's printed Markdown between
 `<!-- B5_RESULTS_START -->` and `<!-- B5_RESULTS_END -->` in the modelling
 report, retaining the markers. An optional explicit save/reload preserves
-intermediate searches and CV evidence with overwrite protection. I completed
+intermediate searches and CV evidence with overwrite protection. Completed
 these steps; tuned XGBoost won by training CV AUC 0.772457. The best untuned
 baseline remains logistic regression (0.763641). Saved search arithmetic and
 test predictions independently match the report; B6 follows the B5 commit.
@@ -159,9 +156,9 @@ docker compose run --rm care python -m pytest -q tests/test_tuning.py
 
 ### B6: cost-based operating threshold — no training
 
-I open `notebooks/07_part_b6_business_threshold.ipynb`. All eight cells have
+Open `notebooks/07_part_b6_business_threshold.ipynb`. All eight cells have
 real verified outputs, using the saved tuned XGBoost champion and fixed B2
-holdout. There are no training/search calls. I compare thresholds
+holdout. There are no training/search calls. Compare thresholds
 0.2/0.3/0.4/0.5 with FP cost INR 15 and FN cost INR 120; the table and two
 figures show both costs and precision/recall trade-offs.
 
@@ -171,10 +168,10 @@ evidence; exact ties would prefer the lower threshold. This choice is made on
 the test set per the assignment and may give optimistic estimates. Flags require
 human review, never automatic refund rejection.
 
-My section 5 output is recorded in the modelling report. Exported evidence is in
+The section 5 output is recorded in the modelling report. Exported evidence is in
 `data/processed/risk_threshold_selection.json`; its table, champion and
-threshold agree with the notebook's reload checks. I export is protected from
-replacement and does not alter a model. I describe B7 below. Prediction
+threshold agree with the notebook's reload checks. The export is protected from
+replacement and does not alter a model. B7 is described below. Prediction
 interfaces are implemented in B9.
 
 ```powershell
@@ -183,14 +180,14 @@ docker compose run --rm care python -m pytest -q tests/test_thresholds.py
 
 ### B7: manual regularization and feature interpretation
 
-I open `notebooks/08_part_b7_regularization_and_importance.ipynb`. The four
+Open `notebooks/08_part_b7_regularization_and_importance.ipynb`. The four
 verified preparation cells load B2 data and the saved untuned B4 forest, inspect
 unfitted L1/L2 pipelines and show its actual OOB/top-ten impurity evidence with
 a graph. The forest source remains consistent across all B7 importance reports.
 
-**I run the marked training cell:** both logistic pipelines use the same
+**Run the marked training cell:** both logistic pipelines use the same
 training rows, StandardScaler, C=1.0, liblinear, seed 42 and max_iter=2000, with
-l1_ratio 1.0 for L1 and 0.0 for L2. I review exact-zero counts, removed names
+l1_ratio 1.0 for L1 and 0.0 for L2. Review exact-zero counts, removed names
 and the coefficient graphs. The B3 baseline, B5 champion and B6 threshold do not
 change.
 
@@ -200,10 +197,10 @@ training-impurity features. Negative means are retained; mean<=std is only a
 descriptive no-clear-positive-signal flag, not a causal or significance claim.
 No feature selection is made from test importance.
 
-I write the two-sentence business assessment and permutation interpretation,
+Write the two-sentence business assessment and permutation interpretation,
 then paste section 8's printed Markdown between `<!-- B7_RESULTS_START -->` and
 `<!-- B7_RESULTS_END -->` in the modelling report. Optional export/reload saves
-working interpretation evidence without replacement. I completed B7; I moved to
+working interpretation evidence without replacement. Completed B7; moved to
 B8 after committing B7.
 
 ```powershell
@@ -212,10 +209,10 @@ docker compose run --rm care python -m pytest -q tests/test_interpretation.py
 
 ### B8: fairness — four cells, no training
 
-I open `notebooks/09_part_b8_fairness.ipynb` and run all four cells. It loads
+Open `notebooks/09_part_b8_fairness.ipynb` and run all four cells. It loads
 the saved champion, compares Metro/Tier-2 rates with tables/graphs, prints
-report text and optionally exports evidence. I record cell 3's output between
-the B8 markers in the modelling report. I completed this review before moving to
+report text and optionally exports evidence. Record cell 3's output between
+the B8 markers in the modelling report. Completed this review before moving to
 B9.
 
 The recall gap is 10.78 percentage points, above an explicitly illustrative
@@ -230,15 +227,15 @@ docker compose run --rm care python -m pytest -q tests/test_fairness.py
 
 ### B9: versioning and inference — four cells, no training
 
-I completed `notebooks/10_part_b9_versioning_and_inference.ipynb`. Its four
+Completed `notebooks/10_part_b9_versioning_and_inference.ipynb`. Its four
 steps are available for reproduction:
 
-1. I export/reload `models/model_v1.pkl`, `models/model_v2.pkl` and
+1. Export/reload `models/model_v1.pkl`, `models/model_v2.pkl` and
    `models/model_registry.md`.
-2. I inspect the version table/graph and one cleaned-order prediction.
+2. Inspect the version table/graph and one cleaned-order prediction.
 3. Verify 20 fixed orders: single/batch agreement, CSV precision, flags and row
    order.
-4. I record the printed text between `B9_RESULTS_START` and `B9_RESULTS_END` in
+4. Record the printed text between `B9_RESULTS_START` and `B9_RESULTS_END` in
    `docs/modelling_report.md`.
 
 The importance is reproducibility: saved fitted pipelines and a fixed feature
@@ -267,13 +264,12 @@ The executed notebook graph was visually inspected. No fitting occurred.
 
 **Part B gate: PASS.** The complete criterion checklist and verification limits
 are in `docs/modelling_report.md`. Training CV/candidate fits and B7 experiments
-were not rerun; saved outputs and arithmetic were checked. I have not started
+were not rerun; saved outputs and arithmetic were checked. Did not start
 Part C. Full timings/API checks remain in Part F.
 
 ## Setup
 
-I use Docker Desktop with the WSL 2 backend and Linux containers on Windows. I
-installed these prerequisites manually. I start Docker Desktop before using the
+Use Docker Desktop with the WSL 2 backend and Linux containers on Windows. Installed these prerequisites manually. Start Docker Desktop before using the
 commands below. Docker is the canonical environment for future experiments; the
 native route is also supported for reproduction.
 
@@ -308,7 +304,7 @@ service is used.
 
 ## How to reproduce
 
-I use the following PowerShell commands from the repository root to reproduce
+Use the following PowerShell commands from the repository root to reproduce
 and verify the setup:
 
 ```powershell
@@ -347,12 +343,11 @@ tested.
 
 Rebuild the image after dependency or Dockerfile changes. Bind-mounted Python
 source edits ordinarily need only a new command/container, not an image rebuild.
-No persistent application service is started yet, so nothing needs stopping. I
-do not use volume deletion or Docker pruning commands as routine cleanup.
+No persistent application service is started yet, so nothing needs stopping. Do not use volume deletion or Docker pruning commands as routine cleanup.
 
 ### Part A: ordered reproduction
 
-Canonical raw files are already present in `data/raw/`. **I do not regenerate
+Canonical raw files are already present in `data/raw/`. **Do not regenerate
 over them.** To reproduce the entire Part A pipeline in temporary directories,
 including the unchanged generator, run:
 
@@ -416,13 +411,13 @@ injected extremes, are retained. These are data findings, not trained-model
 metrics.
 
 The implementation order is Initialization → Part A → Part B → Part C → Part D →
-Part E → Part F → final verification. I complete each phase gate before starting
-the next phase. B1 clustering and the B3 logistic baseline were trained manually
-by me; no embedding download, agent or API has been implemented yet.
+Part E → Part F → final verification. Complete each phase gate before starting
+the next phase. B1 clustering and the B3 logistic baseline were trained
+manually; no embedding download, agent or API has been implemented yet.
 
 ### Runnable learning notebooks
 
-I open `notebooks/01_part_a_walkthrough.ipynb` in a notebook editor, select the
+Open `notebooks/01_part_a_walkthrough.ipynb` in a notebook editor, select the
 repository's `.venv` Python 3.11 interpreter (CareRelay), and use **Run All** or
 run the cells from top to bottom. It covers raw inputs, audit, EDA, cleaning and
 features using the existing `src/` functions, with concise output
@@ -442,7 +437,7 @@ This file includes the existing runtime pins, `ipykernel==6.30.1` and the
 approved notebook-only `matplotlib==3.10.8`. Matplotlib is installed in the
 native .venv; it is not added to the Docker/runtime requirements. Graph helpers
 live in `notebooks/comparison_plots.py`. The main runtime requirements and
-Docker setup are unchanged. I select `.venv` as the kernel; the notebook's setup
+Docker setup are unchanged. Select `.venv` as the kernel; the notebook's setup
 cell displays the actual Python/NumPy/pandas versions. Future phases proceed one
 sub-part at a time with matching runnable examples.
 
@@ -483,7 +478,7 @@ swiggy-care-copilot/
 Empty directories are tracked with `.gitkeep`; they contain no fabricated data
 or model artifacts. Required modules and reports will be added in their owning
 phases. The development instructions, plan, and project skills remain in the
-parent workspace outside this submission repository, as instructed by me.
+parent workspace outside this submission repository, as specified in the workspace instructions.
 
 ## Versions used
 
@@ -499,35 +494,36 @@ Observed during inspection on 8 December 2026:
 | Docker CLI / Engine | 29.10.1; Linux Engine reachable                                 |
 | Docker Desktop      | 4.102.0                                                         |
 | Docker Compose      | 5.8.1                                                           |
-| WSL                 | 3.0.5.0 from my output; running Engine uses a WSL 2 kernel      |
+| WSL                 | 3.0.5.0 from the output; running Engine uses a WSL 2 kernel     |
 | Project packages    | Exact direct pins in `requirements.txt`; verification in report |
 
 Part A uses Docker Python **3.11.18**, NumPy **2.4.6**, and pandas **3.1.1**.
 Native verification uses Python **3.11.9** with the same library pins. All
 reference counts and the five named scenario orders match the brief despite the
 NumPy version difference. Raw data and processed tables reproduce in both tested
-environments. B1 was trained by me in native Python 3.11.9; its saved pipeline
+environments. B1 was trained manually in native Python 3.11.9; its saved pipeline
 and mapping were verified without fitting in Docker. Bitwise equality of
 independently trained models across platforms is not assumed.
 
-I work through this project one sub-part at a time, using runnable notebooks to
-document the implementation, purpose and meaning of the outputs. I keep the
-discussion focused on the workflow rather than repeating theory. I run and
-review the notebook before implementing the next sub-part. From B8 onward, I
-keep notebooks to roughly three or four action steps/cells, with short
-explanations of what happens and why it matters. I keep the required grading
+Work through this project one sub-part at a time, using runnable notebooks to
+document the implementation, purpose and meaning of the outputs. Keep the
+discussion focused on the workflow rather than repeating theory. Run and
+review the notebook before implementing the next sub-part. From B8 onward, keep notebooks to roughly three or four action steps/cells, with short
+explanations of what happens and why it matters. Keep the required grading
 evidence complete in the reports without repeating theory or earlier phases.
 From B3 onward, every comparison of results or models should include appropriate
-graphs alongside its measured table. I keep graphs in notebooks as learning
+graphs alongside its measured table. Keep graphs in notebooks as learning
 aids; the graded Markdown reports retain the full numerical tables and
 explanations. Graphs must use saved predictions or actual run outputs and must
-never trigger model fitting. I finish reviewing each sub-part before continuing.
-I keep reusable logic in `src/`, automated tests in `tests/`, and graded reports
+never trigger model fitting. Finish reviewing each sub-part before continuing.
+Keep reusable logic in `src/`, automated tests in `tests/`, and graded reports
 in `docs/`; notebooks contain explanation/demo code only.
 
-I review the complete intended change set before staging and committing. I keep
+Review the complete intended change set before staging and committing. Keep
 commits separate from remote publication and review the implementation before
 committing.
 
-I document my implementation choices, experiments and results in first person,
-using the same voice in reports, notebook explanations and printed report text.
+Document implementation choices, experiments and results using concise action
+statements, such as “Removed stop words.” Rephrase sentences where omitting the
+subject would make the meaning unclear. Apply the same style to reports,
+notebook explanations, printed report text, docstrings and comments.

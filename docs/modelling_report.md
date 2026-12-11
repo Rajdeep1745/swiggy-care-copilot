@@ -2,50 +2,47 @@
 
 ## Status
 
-I completed the manual B1 segmentation run and recorded the measured K
+Completed the manual B1 segmentation run and recorded the measured K
 comparison, chosen K and named segment profiles below. The notebook records
 successful artifact export and reload checks. **All model fitting was performed
-manually by me.** B1, B2 and B3 verification passed on 9 December 2026. I
-completed the B2 notebook run, exported split membership and the feature schema,
+manually.** B1, B2 and B3 verification passed on 9 December 2026. Completed the B2 notebook run, exported split membership and the feature schema,
 and passed the notebook's reload checks. No model or scaler was fitted during
-B2. I completed B3 logistic/scaler fitting, evaluation and baseline export; its
+B2. Completed B3 logistic/scaler fitting, evaluation and baseline export; its
 saved metrics and training scaler statistics were independently verified without
-refitting. B3 was committed as `8bd905c` after 87 pre-commit tests passed. I
-have completed B4 ensemble fitting, CV, comparison graphs, assessments and
+refitting. B3 was committed as `8bd905c` after 87 pre-commit tests passed. Completed B4 ensemble fitting, CV, comparison graphs, assessments and
 export. Saved-model predictions and CV arithmetic were independently verified
 without fitting; B4 verification passed. B4 and comparison-graph work were
-committed as `5e3140f`. I completed B5 searches, CV-only selection, evaluation,
+committed as `5e3140f`. Completed B5 searches, CV-only selection, evaluation,
 graphs and tuning-artifact export. Saved candidate scores and predictions were
 independently verified without fitting; B5 passed and was committed as
-`3534ac5`. I completed the B6 notebook run, recorded the measured threshold
+`3534ac5`. Completed the B6 notebook run, recorded the measured threshold
 table and exported/reloaded its evidence JSON. Threshold 0.2 and its INR 6,465
-cost match the serving constant. B6 was committed as `b189f65`. I completed B7
+cost match the serving constant. B6 was committed as `b189f65`. Completed B7
 logistic fits, permutation evaluation, interpretations and report output.
 Recorded B7 evidence passed review; optional B7 model export was not enabled. B7
 was committed as `7e6f45b`. B8 fairness code and a concise four-cell notebook
-are implemented and verified without fitting; I completed execution and pasted
-the report. B8 is complete and committed as `03bf006`. I completed B9 export,
+are implemented and verified without fitting; completed execution and pasted
+the report. B8 is complete and committed as `03bf006`. Completed B9 export,
 ran its four action cells and recorded the results. Canonical versions,
-registry, inference and the Part B gate pass completion review. I have not
-started Part C.
+registry, inference and the Part B gate pass completion review. Did not start Part C.
 
 ## B1: customer segmentation workflow
 
-I use `notebooks/02_part_b1_customer_segmentation.ipynb` in order. It imports
+Use `notebooks/02_part_b1_customer_segmentation.ipynb` in order. It imports
 `src/segments.py` and reads the existing Part A feature table without changing
 it. One row per customer is validated before clustering; conflicting historical
 attributes raise an error rather than being averaged away.
 
 Only `orders_last_90d`, `avg_order_value_inr` and `customer_tenure_days` enter
 the clustering matrix. A StandardScaler is fitted to the full customer table,
-then K-Means evaluates K=2,3,4,5,6 with `random_state=42`, `n_init=10`. I choose
-K using both inertia and silhouette, then explicitly fits the final
+then K-Means evaluates K=2,3,4,5,6 with `random_state=42`, `n_init=10`. Choose
+K using both inertia and silhouette, then explicitly fit the final
 scaler/K-Means pipeline.
 
 Customer means and distinct customer counts use one row per customer. Refund
 rates use all orders in each segment; the target is used only for profiling,
 never for clustering or choosing K. Cluster labels have no inherent ranking or
-business meaning. I assign business names after reading the profiles.
+business meaning. Assign business names after reading the profiles.
 
 ### Results after manual run
 
@@ -87,7 +84,7 @@ segments. A subsequent verification check in Docker independently confirmed the
 saved pipeline/mapping agreement and joined-table equality without fitting.
 Recomputed K=3 inertia was 465.9061469687297 and silhouette was
 0.7000485932943705, matching the report's rounded values. K=2,4,5,6 scores were
-checked against my saved notebook outputs; those candidate models were not
+checked against the saved notebook outputs; those candidate models were not
 refitted. Generator/raw/processed/model artifacts were not overwritten.
 
 ### B1 verification — 9 December 2026
@@ -104,11 +101,11 @@ refitted. Generator/raw/processed/model artifacts were not overwritten.
 This is a B1 task check, not a Part B phase gate. The command was
 `docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b1_saved.py`.
 The temporary verification script blocked scaler/K-Means fitting and checked
-artifact hashes before and after. B1 was committed by me as `cdbb0fd`.
+artifact hashes before and after. B1 was committed manually as `cdbb0fd`.
 
 ## B2: fixed split and model feature contract
 
-I use `notebooks/03_part_b2_split_and_features.ipynb`. Its helpers in
+Use `notebooks/03_part_b2_split_and_features.ipynb`. Its helpers in
 `src/train.py` make the prescribed order-level 80/20 split with
 `random_state=42`, stratified on `refund_requested`, retaining the saved
 order-table row order. IDs and city tier remain in the complete split tables for
@@ -136,7 +133,7 @@ is used. IDs, target, raw date, city and the raw segment label are excluded.
 single-order preparation.
 
 `build_model_pipeline` constructs an unfitted scaler/estimator pipeline. In B3,
-I will fit it on training data only; CV/search will receive the whole pipeline
+fit it on training data only; CV/search will receive the whole pipeline
 so scaling is learned separately inside each fold. No scaler or model was fitted
 during B2 verification. Global Part A cleaning and B1 segmentation remain
 disclosed simplifications.
@@ -144,11 +141,11 @@ disclosed simplifications.
 `save_split_contract` explicitly creates `data/processed/order_split.csv` and
 `data/processed/model_feature_schema.json`. The JSON records feature order,
 split settings, class counts, exclusions and a row-order-aware parsed-table
-hash. Existing files are protected from replacement. I explicitly exported both
+hash. Existing files are protected from replacement. Explicitly exported both
 files using the notebook switch and verified them with its reload cell. Earlier
 automated tests also verified persistence in temporary directories.
 
-### My B2 run
+### B2 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1
 
@@ -165,48 +162,48 @@ Split: 80/20, stratified on refund_requested, random_state=42.
 
 No model or scaler was fitted during B2.
 
-### B2 verification after my run — 9 December 2026
+### B2 verification after the run — 9 December 2026
 
 **Gate: PASS — B2. ML audit: PASS for the B2 split/schema scope.**
 
-My saved notebook outputs match the report, including native Python 3.11.9, the
+The saved notebook outputs match the report, including native Python 3.11.9, the
 split counts, 36 model features and 468 shared customers. The export cell
 records both contract paths; the reload cell reports that saved split membership
 and schema agree with the run.
 
-I read-only inspection of `order_split.csv` confirmed 4,000 unique order IDs,
+A read-only inspection of `order_split.csv` confirmed 4,000 unique order IDs,
 zero unknown IDs and complete coverage of `orders_model.csv`. Joining the saved
 memberships back to source orders reproduced 3,200 training orders with 342
 refund requests and 800 test orders with 85 requests. The saved schema records
 36 ordered predictors, seed 42, test fraction 0.2 and target stratification.
 
-| Criterion   | Requirement                          | Evidence                                                                                        | Status      | Action needed                                |
-| ----------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------- |
-| B.2-split   | Fixed stratified holdout             | Earlier exact sklearn membership check; my reload passed; saved counts independently checked    | PASS        | Reuse these memberships for B3–B9            |
-| B.2-schema  | Stable inputs and one-hot segment    | Saved 36-feature schema matches notebook outputs; earlier train/test/single-order checks passed | PASS        | Reuse the ordered schema                     |
-| B.2-scaling | No preprocessing fitted on test data | No fitting in B2; unfitted pipeline factory verified during preparation                         | PASS for B2 | I fit only within training/CV in later tasks |
-| B.2-export  | Persist membership/schema and reload | Both canonical files present; saved notebook reload passed                                      | PASS        | None                                         |
+| Criterion   | Requirement                          | Evidence                                                                                        | Status      | Action needed                              |
+| ----------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------ |
+| B.2-split   | Fixed stratified holdout             | Earlier exact sklearn membership check; the reload passed; saved counts independently checked   | PASS        | Reuse these memberships for B3–B9          |
+| B.2-schema  | Stable inputs and one-hot segment    | Saved 36-feature schema matches notebook outputs; earlier train/test/single-order checks passed | PASS        | Reuse the ordered schema                   |
+| B.2-scaling | No preprocessing fitted on test data | No fitting in B2; unfitted pipeline factory verified during preparation                         | PASS for B2 | Fit only within training/CV in later tasks |
+| B.2-export  | Persist membership/schema and reload | Both canonical files present; saved notebook reload passed                                      | PASS        | None                                       |
 
 This closes B2 only, not the Part B phase gate. The latest report review read
 the report, saved notebook, manifest and schema using PowerShell; it did not
 rerun training or the test suite. The 66-test result below is the earlier
 preparation run. No files were changed during that review.
 
-### Historical B2 preparation verification — before my run
+### Historical B2 preparation verification — before the run
 
 The following records the earlier preparation checks on 9 December 2026. Its
-pending export status describes that earlier snapshot, before my successful run
+pending export status describes that earlier snapshot, before the successful run
 and export recorded above.
 
 **Gate: PENDING — B2 review/export. ML audit: PASS for verified non-fitting
 split/schema contracts.**
 
-| Criterion   | Requirement                                           | Evidence                                                                  | Status                | Action needed                        |
-| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | --------------------- | ------------------------------------ |
-| B.2-split   | Fixed 80/20 target-stratified holdout                 | Exact sklearn membership parity, disjoint order IDs, class counts above   | PASS                  | Reuse this membership                |
-| B.2-schema  | Stable inputs, one-hot segment, no identifiers/target | 36 float64 columns; train/test/single-row parity                          | PASS                  | None for preparation                 |
-| B.2-scaling | Training/CV-only fitting                              | Unfitted pipeline factory inspected/tested; all verification fits blocked | PASS for construction | Fit only during manual B3/CV         |
-| B.2-export  | Persist manifest and schema                           | Temporary-path round trip passes; canonical export not requested          | PENDING               | I explicitly export and check reload |
+| Criterion   | Requirement                                           | Evidence                                                                  | Status                | Action needed                      |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | --------------------- | ---------------------------------- |
+| B.2-split   | Fixed 80/20 target-stratified holdout                 | Exact sklearn membership parity, disjoint order IDs, class counts above   | PASS                  | Reuse this membership              |
+| B.2-schema  | Stable inputs, one-hot segment, no identifiers/target | 36 float64 columns; train/test/single-row parity                          | PASS                  | None for preparation               |
+| B.2-scaling | Training/CV-only fitting                              | Unfitted pipeline factory inspected/tested; all verification fits blocked | PASS for construction | Fit only during manual B3/CV       |
+| B.2-export  | Persist manifest and schema                           | Temporary-path round trip passes; canonical export not requested          | PENDING               | Explicitly export and check reload |
 
 Actual commands:
 
@@ -216,7 +213,7 @@ docker compose run --rm care python -m pytest -q
 ```
 
 All 8 B2 notebook code cells executed successfully with export off and fitting
-blocked. I subsequently reran the notebook in native Python, replacing its saved
+blocked. Subsequently reran the notebook in native Python, replacing its saved
 outputs with that run's results above. The full Docker suite passed **66 tests
 in 6.36 s**, with no warnings (35 Part A, 20 B1, 11 B2). The notebook run
 preserved raw/processed/model artifact hashes and created no canonical B2
@@ -225,7 +222,7 @@ scikit-learn 1.9.1. No dependencies were added. No new commit or push was made.
 
 ## B3: naive baseline and logistic regression
 
-I use `notebooks/04_part_b3_logistic_baseline.ipynb`. It imports the shared
+Use `notebooks/04_part_b3_logistic_baseline.ipynb`. It imports the shared
 helpers from `src/train.py` and loads the saved B2 contract. Source-table hash,
 feature order, split settings and exact manifest membership are checked before
 use, so every B3 comparison uses the same 800 test orders and 3,200 training
@@ -241,7 +238,7 @@ This accuracy is high because 715 of the 800 test orders did not request a
 refund. The baseline misses all 85 actual refund requests, so accuracy alone
 hides its failure to detect the minority class.
 
-### Logistic experiment completed by me
+### Logistic experiment completed manually
 
 `make_logistic_baseline` constructs StandardScaler followed by
 LogisticRegression with L2 regularization (`l1_ratio=0.0` in the pinned
@@ -255,17 +252,17 @@ feature/target row alignment.
 `binary_classification_metrics` uses probability >= 0.5 for the baseline flags,
 returns labelled TN/FP/FN/TP counts, precision, recall, F1, accuracy and
 probability- based ROC AUC, and uses zero for undefined precision/recall/F1. The
-threshold remains 0.5 here; cost-based selection belongs to B6. I subsequently
+threshold remains 0.5 here; cost-based selection belongs to B6. Subsequently
 completed B4 ensemble/CV fitting below. Tuning is not implemented yet.
 
-I explicitly saved `models/logistic_baseline.pkl`, containing the fitted
+Explicitly saved `models/logistic_baseline.pkl`, containing the fitted
 pipeline, feature order and recomputed test metrics, and passed the notebook's
 reload checks. The save helper refuses to overwrite an existing artifact. This
 is an intermediate working artifact, not a CV-selected model_v1/model_v2 or a
-registry entry. I subsequently loaded it for prediction-only verification
+registry entry. Subsequently loaded it for prediction-only verification
 without refitting.
 
-### My B3 run
+### B3 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1
 
@@ -295,20 +292,20 @@ threshold=0.5.
 Rows are actual classes; columns are predicted classes. ROC AUC uses
 positive-class probabilities.
 
-I fitted the scaler and logistic model on training rows only; the test set was
+Fitted the scaler and logistic model on training rows only; the test set was
 used for evaluation.
 
-### B3 verification after my run — 9 December 2026
+### B3 verification after the run — 9 December 2026
 
 **Gate: PASS — B3. ML audit: PASS for the recorded B3 baseline scope.**
 
-My saved notebook contains all eight executed code cells, with no error outputs,
+The saved notebook contains all eight executed code cells, with no error outputs,
 and reports Python 3.11.9 with the pinned project library versions. The scaler
 saw 3,200 training rows and logistic regression used 23 optimizer iterations,
-below max_iter=2000. I saved the intermediate baseline and verified its reloaded
+below max_iter=2000. Saved the intermediate baseline and verified its reloaded
 probabilities, feature order and metrics.
 
-I independently loaded the trusted saved artifact in Docker with
+Independently loaded the trusted saved artifact in Docker with
 scaler/K-Means/LogisticRegression fitting blocked. Its scaler mean and variance
 matched the fixed training matrix, and its feature names and settings matched
 the B2 schema and declared B3 experiment. Predictions on the saved 800-order
@@ -344,7 +341,7 @@ Part B phase gate or authorization to begin B4.
 
 ### B3 comparison graphs — 9 December 2026
 
-For my comparison workflow, notebook section 5a now shows grouped test metric
+For the comparison workflow, notebook section 5a now shows grouped test metric
 bars, the two confusion matrices with a shared count scale, and ROC/precision–
 recall curves. All are derived from the fixed holdout and existing saved B3
 pipeline, without refitting. The metric table and labelled confusion table above
@@ -360,21 +357,21 @@ raw/processed/model artifact hashes were unchanged. Native `pip check` reported
 no broken requirements. No new model training or automated test code was added
 for this visualization change.
 
-### Historical B3 preparation verification — before my run
+### Historical B3 preparation verification — before the run
 
 The following records the earlier preparation checks on 9 December 2026. Its
-pending statuses describe that earlier snapshot, before my successful run,
+pending statuses describe that earlier snapshot, before the successful run,
 export and independent prediction-only verification above.
 
 **Gate: PENDING — B3 manual training/results. ML audit: PASS for non-training
 preparation and metric arithmetic; fitted logistic results UNVERIFIED.**
 
-| Criterion   | Requirement                                                | Evidence                                                                             | Status  | Action needed                         |
-| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------- | ------------------------------------- |
-| B.3-naive   | Actual always-no-refund accuracy and imbalance explanation | 715/800=89.375%, all 85 positives missed; two-sentence explanation above             | PASS    | None                                  |
-| B.3-input   | Reuse B2 membership and schema                             | Hash/schema/manifest checks; 3,200 × 36 and 800 × 36 input matrices                  | PASS    | Reuse unchanged                       |
-| B.3-fit     | Training-only scaled logistic regression                   | Unfitted pipeline and explicit fit wrapper inspected; real fitting blocked in checks | PENDING | I run the marked training cell        |
-| B.3-metrics | Real confusion matrix, precision, recall, F1 and ROC AUC   | Hand-calculated fixture checks pass; no fitted logistic scores exist yet             | PENDING | My evaluates and pastes report output |
+| Criterion   | Requirement                                                | Evidence                                                                             | Status  | Action needed                    |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------- | -------------------------------- |
+| B.3-naive   | Actual always-no-refund accuracy and imbalance explanation | 715/800=89.375%, all 85 positives missed; two-sentence explanation above             | PASS    | None                             |
+| B.3-input   | Reuse B2 membership and schema                             | Hash/schema/manifest checks; 3,200 × 36 and 800 × 36 input matrices                  | PASS    | Reuse unchanged                  |
+| B.3-fit     | Training-only scaled logistic regression                   | Unfitted pipeline and explicit fit wrapper inspected; real fitting blocked in checks | PENDING | Run the marked training cell     |
+| B.3-metrics | Real confusion matrix, precision, recall, F1 and ROC AUC   | Hand-calculated fixture checks pass; no fitted logistic scores exist yet             | PENDING | Evaluate and paste report output |
 
 Actual verification commands:
 
@@ -387,7 +384,7 @@ All 8 B3 notebook code cells passed syntax parsing. Only its first 4 preparation
 cells were executed, with StandardScaler, K-Means and LogisticRegression fitting
 blocked. At that point the training cell and dependent evaluation/report/save
 cells were unexecuted, no fitted B3 artifact existed, and existing
-raw/processed/model hashes were unchanged. I subsequently ran all cells in
+raw/processed/model hashes were unchanged. Subsequently ran all cells in
 native Python and replaced the notebook outputs with that manual run.
 
 The full Docker suite passed **87 tests in 6.55 s**, without warnings: 35 Part
@@ -404,8 +401,8 @@ recorded above.
 
 ## B4: ensemble baselines and stratified cross-validation
 
-I use `notebooks/05_part_b4_ensembles_and_cv.ipynb`. It imports shared helpers
-from `src/train.py`, validates the saved B2 split/schema and reuses my fitted B3
+Use `notebooks/05_part_b4_ensembles_and_cv.ipynb`. It imports shared helpers
+from `src/train.py`, validates the saved B2 split/schema and reuses the fitted B3
 logistic pipeline. Its logistic settings are checked against the fresh CV
 specification. No full-training logistic refit is required in B4; CV uses fresh
 clones of the same pipeline configuration.
@@ -435,25 +432,24 @@ estimator workers are limited to one; CV standard deviation uses ddof=0.
 `compare_baselines` performs prediction only. It reports each fitted model's
 test confusion counts, accuracy, precision, recall, F1 and probability-based ROC
 AUC at threshold 0.5, plus training ROC AUC, CV AUC mean/std and the training
-minus mean CV gap. I assess that gap for each model and record whether it
+minus mean CV gap. Assess that gap for each model and record whether it
 suggests overfitting, with the measured magnitude. No model, hyperparameter or
 threshold is selected from test performance in B4.
 
 The optional explicit export writes `models/baseline_comparison.pkl`, containing
 the three intermediate models, ordered feature names, measured comparison and CV
 results. The helper refuses replacement; the notebook includes prediction- only
-reload checks. This does not create final model_v1/v2 or registry entries. I
-exported this artifact and passed the notebook's reload checks.
+reload checks. This does not create final model_v1/v2 or registry entries. Exported this artifact and passed the notebook's reload checks.
 
 Notebook section 6a adds graphs alongside the comparison table: grouped test
 metrics, training/CV/test AUC with CV fold-standard-deviation error bars, and
-ROC/precision–recall curves. This cell performs prediction only after my manual
-fitting and CV. I executed it with real B4 results; all three saved figures were
+ROC/precision–recall curves. This cell performs prediction only after the manual
+fitting and CV. Executed it with real B4 results; all three saved figures were
 visually inspected during review. No illustrative ensemble scores or CV values
 were substituted to produce graphs. From B3 onward, comparison graphs supplement
 the measured tables rather than replacing them.
 
-### My B4 run
+### B4 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; XGBoost 3.2.0
 
@@ -495,14 +491,14 @@ random_state=42, scoring=roc_auc, std ddof=0; all workers=1.
 
 Random Forest OOB accuracy: 0.904375.
 
-I ran all ensemble fitting and CV manually. No model or hyperparameter was
+Ran all ensemble fitting and CV manually. No model or hyperparameter was
 selected using test performance.
 
-### B4 verification after my run — 9 December 2026
+### B4 verification after the run — 9 December 2026
 
 **Gate: PASS — B4. ML audit: PASS for the recorded B4 baseline scope.**
 
-My native Python 3.11.9 notebook records both ensemble fits, all 15 CV fits,
+The native Python 3.11.9 notebook records both ensemble fits, all 15 CV fits,
 measured tables and the successful comparison-artifact reload. The saved
 artifact contains all three fitted pipelines, the ordered feature schema, exact
 five-fold scores and the measured comparison. Its size is 9,753,758 bytes. All
@@ -512,14 +508,14 @@ Prediction-only Docker verification reproduced every comparison value from the
 saved full-training models. Independently recomputing the five stored fold
 scores' means and population standard deviations matched the CV table;
 training-minus-CV differences also matched. The CV fits themselves were not
-rerun, in accordance with my separation of training from verification. The
+rerun, in accordance with the separation of training from verification. The
 source workflow uses the same five training-only folds and clones complete
 pipelines. No raw, processed or model artifact was overwritten during audit.
 
 The Random Forest OOB accuracy is 0.904375. The best untuned baseline by mean
 training CV ROC AUC is logistic regression (0.763641); its test metrics played
 no role in that identification. The report's assessments were clarified during
-review to separate CV-based preference from descriptive test comparisons. My
+review to separate CV-based preference from descriptive test comparisons. The
 original output is preserved in the notebook with an added review clarification.
 No tuned champion is selected at this stage.
 
@@ -539,24 +535,24 @@ docker compose run --rm care python -m pytest -q
 
 The pre-commit full suite passed **94 tests in 7.09 s**, without warnings.
 Checks performed no real model/scaler fitting. This passes B4 only, not the Part
-B phase gate. I planned B5 preparation after the commit; all B5 search fitting
+B phase gate. Planned B5 preparation after the commit; all B5 search fitting
 will remain manual.
 
-### Historical B4 preparation verification — before my run
+### Historical B4 preparation verification — before the run
 
 The following describes the earlier preparation snapshot on 9 December 2026,
-before my successful training, CV, graphs and export recorded above.
+before the successful training, CV, graphs and export recorded above.
 
 **Gate: PENDING — B4 manual ensemble/CV results. ML audit: PASS for non-training
 configuration and reporting arithmetic; trained ensemble/CV results
 UNVERIFIED.**
 
-| Criterion         | Requirement                                              | Evidence                                                                                   | Status                   | Action needed                                     |
-| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------- |
-| B.4-settings      | Seeded RF with OOB and CPU XGBoost                       | Factory settings inspected/tested; no estimator fitted                                     | PASS for construction    | I fit the ensembles                               |
-| B.4-folds         | Five stratified training-only folds shared across models | Five disjoint folds, each 2,560 fitting/640 validation rows; 68 or 69 validation positives | PASS for partitions      | My executes CV                                    |
-| B.4-preprocessing | Scaling learned inside each CV fold                      | Entire pipeline passed to CV; verified with a scoring stand-in                             | PASS for orchestration   | Verify measured output after manual CV            |
-| B.4-comparison    | All three test metrics, CV mean/std and train/CV gaps    | Hand-calculated prediction/reporting fixture passes                                        | PENDING for real results | I run the comparison and writes three assessments |
+| Criterion         | Requirement                                              | Evidence                                                                                   | Status                   | Action needed                                   |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------ | ----------------------------------------------- |
+| B.4-settings      | Seeded RF with OOB and CPU XGBoost                       | Factory settings inspected/tested; no estimator fitted                                     | PASS for construction    | Fit the ensembles                               |
+| B.4-folds         | Five stratified training-only folds shared across models | Five disjoint folds, each 2,560 fitting/640 validation rows; 68 or 69 validation positives | PASS for partitions      | Execute CV                                      |
+| B.4-preprocessing | Scaling learned inside each CV fold                      | Entire pipeline passed to CV; verified with a scoring stand-in                             | PASS for orchestration   | Verify measured output after manual CV          |
+| B.4-comparison    | All three test metrics, CV mean/std and train/CV gaps    | Hand-calculated prediction/reporting fixture passes                                        | PENDING for real results | Run the comparison and writes three assessments |
 
 Actual commands:
 
@@ -587,11 +583,11 @@ push or additional model training/CV was performed during verification.
 
 ## B5: bounded tuning and CV-only model selection
 
-I use `notebooks/06_part_b5_tuning.ipynb`. Preparation loads the unchanged B2
-membership/schema and my saved B4 untuned CV evidence. Reusable factories and
+Use `notebooks/06_part_b5_tuning.ipynb`. Preparation loads the unchanged B2
+membership/schema and the saved B4 untuned CV evidence. Reusable factories and
 reporting helpers are in `src/train.py`. Both search fits, including their final
-full-training refits, are run manually by me. I have completed both search fits
-and final refits; real results are recorded below. I did not repeat either
+full-training refits, are run manually. Completed both search fits
+and final refits; real results are recorded below. Did not repeat either
 search during verification.
 
 ### Fixed search design
@@ -644,10 +640,9 @@ ROC/precision– recall curves. No graph uses hypothetical tuned scores.
 The optional explicit export writes `models/tuning_results.pkl`, preserving
 fitted searches, full cv_results_, baseline CV evidence, selected model names,
 feature order and measured summary. It refuses replacement and has prediction-
-only reload checks. I saved this artifact and passed the reload checks. I
-subsequently loaded it for prediction-only verification.
+only reload checks. Saved this artifact and passed the reload checks. Subsequently loaded it for prediction-only verification.
 
-### My B5 run
+### B5 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; XGBoost 3.2.0
 
@@ -688,14 +683,14 @@ determine any model or hyperparameter choice. Selecting the best score among
 candidates makes the reported CV score optimistic; it is not an independent
 estimate.
 
-I ran all search fitting and final refits manually. Comparison graphs are in
+Ran all search fitting and final refits manually. Comparison graphs are in
 notebook section 8; numerical tables remain the graded evidence.
 
-### B5 verification after my run — 9 December 2026
+### B5 verification after the run — 9 December 2026
 
 **Gate: PASS — B5. ML audit: PASS for recorded tuning and CV-only selection.**
 
-I completed the RF grid's 9 candidates/45 fold fits and XGBoost's 12
+Completed the RF grid's 9 candidates/45 fold fits and XGBoost's 12
 candidates/60 fold fits, plus one full-training refit per search. The native
 Python 3.11.9 notebook records the best parameters, measured tables, all three
 comparison graphs and a successful tuning-artifact reload. All saved graphs were
@@ -733,22 +728,22 @@ docker compose run --rm care python -m pytest -q
 The pre-commit full suite passed **103 tests in 6.73 s**, without warnings. No
 model, scaler or search fitting was repeated during verification; protected
 raw/processed/model hashes were unchanged. This passes B5 only, not the Part B
-phase gate. I planned to move to B6 after committing B5.
+phase gate. Planned to move to B6 after committing B5.
 
-### Historical B5 preparation verification — before my run
+### Historical B5 preparation verification — before the run
 
 The following records the earlier preparation snapshot on 9 December 2026,
-before my successful searches, graphs and export recorded above.
+before the successful searches, graphs and export recorded above.
 
 **Gate: PENDING — B5 manual search results. ML audit: PASS for non-training
 search/selection/reporting contracts; fitted tuning results UNVERIFIED.**
 
 | Criterion     | Requirement                                                                | Evidence                                                                                 | Status                   | Action needed                               |
 | ------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------- |
-| B.5-search    | RF grid with at least 2 parameters × 3 values; fixed XGBoost random budget | Factories inspect to 9 RF candidates, 12 XGBoost samples from 2,187 combinations         | PASS for setup           | I run both search cells                     |
-| B.5-CV        | Five-fold training-only CV with same scorer                                | Identical fold assignments, seed/scorer/refit/worker settings verified                   | PASS for setup           | My performs CV/refits manually              |
+| B.5-search    | RF grid with at least 2 parameters × 3 values; fixed XGBoost random budget | Factories inspect to 9 RF candidates, 12 XGBoost samples from 2,187 combinations         | PASS for setup           | Run both search cells                       |
+| B.5-CV        | Five-fold training-only CV with same scorer                                | Identical fold assignments, seed/scorer/refit/worker settings verified                   | PASS for setup           | Perform CV/refits manually                  |
 | B.5-selection | Untuned winner and tuned champion selected by CV, never test               | Stand-in tests prove test-score independence, tie rule and worse-than-untuned disclosure | PASS for selection logic | Review real selected names after manual run |
-| B.5-evidence  | Actual counts/params/CV and best_estimator_ test metrics, tables/graphs    | Metric/count fixture checks pass; notebook output cells await real searches              | PENDING                  | My evaluates, plots and pastes report       |
+| B.5-evidence  | Actual counts/params/CV and best_estimator_ test metrics, tables/graphs    | Metric/count fixture checks pass; notebook output cells await real searches              | PENDING                  | The evaluates, plots and pastes report      |
 
 Actual commands:
 
@@ -773,11 +768,11 @@ native environment; its B5 graph outputs await real manual results.
 Docker preparation used Python 3.11.18, NumPy 2.4.6, pandas 3.1.1, scikit-learn
 1.9.1 and XGBoost 3.2.0. No dependencies were added. B4/graph changes were
 committed as `5e3140f` before B5 edits; B5 changes are uncommitted and no push
-was made. I stop before B6 until I run and review B5.
+was made. Stop before B6 until Run and review B5.
 
 ## B6: business-cost threshold
 
-I use `notebooks/07_part_b6_business_threshold.ipynb`. This sub-part performs no
+Use `notebooks/07_part_b6_business_threshold.ipynb`. This sub-part performs no
 model, scaler, CV or search fitting. It loads the trusted B5 artifact, verifies
 the CV-only champion selection and unchanged B2 membership/schema, then scores
 the same 800 test orders once. The selected model remains tuned XGBoost.
@@ -823,13 +818,13 @@ inspected.
 
 The optional explicit export creates
 `data/processed/risk_threshold_selection.json`, with the measured table,
-champion name, cost assumptions, selected threshold and tie rule. I completed
-the explicit export and passed the notebook's reload checks. I export refuses to
+champion name, cost assumptions, selected threshold and tie rule. Completed
+the explicit export and passed the notebook's reload checks. The export refuses to
 replace existing evidence. The serving constant is set from measured evidence;
 B9 will add reusable prediction interfaces, so those functions are not
 implemented here.
 
-### My B6 run
+### B6 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1
 
@@ -862,7 +857,7 @@ notebook section 4.
 
 **Gate: PASS — B6. ML audit: PASS for the recorded threshold analysis.**
 
-I completed the native notebook run, recorded its measured output, exported
+Completed the native notebook run, recorded its measured output, exported
 `data/processed/risk_threshold_selection.json` and passed the saved evidence
 reload checks. The notebook has actual table/graph outputs and no error outputs.
 Its recorded environment is Python 3.11.9 with the pinned project library
@@ -881,7 +876,7 @@ and model artifacts were hash-checked unchanged during this verification.
 | B.6-table      | Four thresholds, actual confusion metrics and cost arithmetic | Saved JSON and report match independently reproduced champion predictions | PASS   | None                        |
 | B.6-choice     | Minimum cost and deterministic tie handling                   | 0.2 uniquely minimizes cost; exact ties prefer lower threshold in tests   | PASS   | None                        |
 | B.6-constant   | Serving constant agrees with measured minimum                 | src/predict.py and saved threshold evidence agree                         | PASS   | Reuse in later inference    |
-| B.6-evidence   | My report, graphs and exported metadata                       | Executed notebook, two graph figures, report and protected JSON export    | PASS   | Include in requested commit |
+| B.6-evidence   | The report, graphs and exported metadata                      | Executed notebook, two graph figures, report and protected JSON export    | PASS   | Include in requested commit |
 | B.6-disclosure | Disclose test-set selection and require oversight             | Report and notebook explain optimism and human review                     | PASS   | Retain in final model card  |
 
 Actual commands:
@@ -891,20 +886,20 @@ docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b6_saved.py
 docker compose run --rm care python -m pytest -q
 ```
 
-Docker initially could not run because its Linux engine was stopped. I started
+Docker initially could not run because its Linux engine was stopped. Started
 Docker and kept the checks there; no native fallback was used for this review.
 The full suite then passed **112 tests in 7.82 s**, without warnings. All new B6
 checks block model/scaler/search fitting. Formatting and Git whitespace checks
 also passed. No tests were added or changed during this documentation review.
 
-I updated the documentation and committed all current B6 work only. That B6
+Updated the documentation and committed all current B6 work only. That B6
 completion review did not start B7 and did not claim the whole Part B gate
 complete. No model training or remote push was performed. The subsequent B7
 preparation is recorded below.
 
 ### Historical B6 evaluation verification — 9 December 2026
 
-The following describes the earlier evaluation snapshot, before my subsequent
+The following describes the earlier evaluation snapshot, before the subsequent
 report run/export and the completion review above.
 
 **Gate: PENDING — B6 review. ML audit: PASS for measured threshold arithmetic,
@@ -912,7 +907,7 @@ graph inputs and serving configuration.**
 
 | Criterion      | Requirement                                                  | Evidence                                                                 | Status | Action needed              |
 | -------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ | ------ | -------------------------- |
-| B.6-table      | Four prescribed thresholds, counts, metrics and actual costs | Table above; native/Docker arithmetic agrees                             | PASS   | I review the table/graphs  |
+| B.6-table      | Four prescribed thresholds, counts, metrics and actual costs | Table above; native/Docker arithmetic agrees                             | PASS   | Review the table/graphs    |
 | B.6-choice     | Minimum-cost threshold with deterministic tie rule           | 0.2 uniquely minimizes cost at INR 6,465; tie behavior tested separately | PASS   | None for configuration     |
 | B.6-constant   | RISK_THRESHOLD matches measured minimum                      | src/predict.py constant checked against saved champion predictions       | PASS   | Reuse in later inference   |
 | B.6-disclosure | Test-selection limitation and human oversight                | Explicit explanation above and notebook report output                    | PASS   | Retain in final model card |
@@ -939,12 +934,12 @@ real model fitting occurred. No dependencies were added.
 
 B5 was committed as `3534ac5` after its 103-test pre-commit run. This paragraph
 describes the 9 December preparation snapshot, when B6 changes were uncommitted
-and optional export was still off. My subsequent run/export and 10 December
+and optional export was still off. The subsequent run/export and 10 December
 documentation review are recorded separately below.
 
 ## B7: regularization and feature interpretation
 
-I use `notebooks/08_part_b7_regularization_and_importance.ipynb`. It loads the
+Use `notebooks/08_part_b7_regularization_and_importance.ipynb`. It loads the
 unchanged B2 split/schema and the saved **untuned B4 Random Forest**. The same
 forest supplies OOB accuracy, training impurity and test permutation importance;
 the tuned B5 XGBoost champion and B6 threshold are not changed. All reusable
@@ -966,9 +961,9 @@ Tiny nonzero coefficients remain nonzero. The notebook retains all 36 named
 coefficients and displays sparsity counts plus the largest 15 coefficient
 magnitudes as graphs; that visual subset does not change model inputs.
 
-My run produced 8 exact-zero L1 feature coefficients and 0 exact-zero L2
+The run produced 8 exact-zero L1 feature coefficients and 0 exact-zero L2
 coefficients. The exact removed names and matching-strength settings are
-recorded below; all model/scaler fits were performed manually by me.
+recorded below; all model/scaler fits were performed manually.
 
 ### Verified saved-forest preparation evidence
 
@@ -992,7 +987,7 @@ actual feature-name mapping, are:
 
 The actual ranking table and bar chart are saved in the notebook's preparation
 section. Names include any one-hot columns if ranked; the helper never drops or
-renames them. Ties sort alphabetically for stable presentation. I will write the
+renames them. Ties sort alphabetically for stable presentation. Write the
 required two-sentence business-plausibility assessment after reviewing this
 evidence and the permutation comparison.
 
@@ -1009,14 +1004,14 @@ Negative values are retained. The descriptive `mean <= std` flag indicates no
 clear positive marginal signal under that rule; it is not a significance test,
 confidence interval or proof of no causal effect. Correlated predictors can mask
 contributions, and shuffling a single one-hot column can create unusual category
-combinations. I interpret the actual measured results without calling uncertain
+combinations. Interpret the actual measured results without calling uncertain
 features proven noise or changing the input schema.
 
 The table is accompanied by paired impurity/permutation graphs on separate
-numeric scales. I ran the experiment and recorded the results below; I did not
+numeric scales. Ran the experiment and recorded the results below; did not
 repeat it during verification or use its results to select features.
 
-### My B7 run
+### B7 run
 
 Python 3.11.9; NumPy 2.4.6; pandas 3.1.1; scikit-learn 1.9.1; Matplotlib 3.10.8
 
@@ -1083,7 +1078,7 @@ signals under the chosen criterion, while the remaining eight features exhibit
 weak or negative importance, suggesting possible redundancy, correlation, or
 overfitting.
 
-I ran both logistic fits and permutation scoring manually. Test importance is
+Ran both logistic fits and permutation scoring manually. Test importance is
 reporting only; no input feature, model or threshold was selected or changed.
 The B5 champion and B6 threshold remain unchanged.
 
@@ -1125,23 +1120,22 @@ docker compose run --rm -e PYTHONPATH=/app care python .cache/verify_b7_recorded
 docker compose run --rm care python -m pytest -q
 ```
 
-The pre-commit suite passed **120 tests in 7.52 s**, without warnings. I
-committed all B7 work before starting B8. No push was performed.
+The pre-commit suite passed **120 tests in 7.52 s**, without warnings. Committed all B7 work before starting B8. No push was performed.
 
 ### Historical B7 preparation verification — 10 December 2026
 
-The following is the earlier snapshot before my successful run.
+The following is the earlier snapshot before the successful run.
 
 **Gate: PENDING — B7 manual fits and permutation results. ML audit: PASS for
 non-training configuration/mapping/report arithmetic; real B7 results
 UNVERIFIED.**
 
-| Criterion          | Requirement                                                           | Evidence                                                                    | Status                   | Action needed                                     |
-| ------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------- |
-| B.7-regularization | Same training data, solver and comparable C                           | Unfitted paired liblinear pipelines inspected; wrapper stand-in checks pass | PASS for preparation     | My performs two fits                              |
-| B.7-coefficients   | Exact-zero counts and exact feature names                             | Mapping/zero/intercept tests pass on stand-ins                              | PENDING for real results | I run report cells                                |
-| B.7-forest         | OOB score and ten impurity features from the same forest              | Actual saved B4 forest read without fitting; table/graph above              | PASS for source evidence | I write two-sentence business assessment          |
-| B.7-permutation    | Test ROC AUC, same ten features, repeat/seed settings and limitations | Scorer/worker/repeat/mapping stand-in checks pass; no real shuffles run     | PENDING                  | I run permutation scoring and interprets mean/std |
+| Criterion          | Requirement                                                           | Evidence                                                                    | Status                   | Action needed                                  |
+| ------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------- |
+| B.7-regularization | Same training data, solver and comparable C                           | Unfitted paired liblinear pipelines inspected; wrapper stand-in checks pass | PASS for preparation     | Perform two fits                               |
+| B.7-coefficients   | Exact-zero counts and exact feature names                             | Mapping/zero/intercept tests pass on stand-ins                              | PENDING for real results | Run report cells                               |
+| B.7-forest         | OOB score and ten impurity features from the same forest              | Actual saved B4 forest read without fitting; table/graph above              | PASS for source evidence | Write two-sentence business assessment         |
+| B.7-permutation    | Test ROC AUC, same ten features, repeat/seed settings and limitations | Scorer/worker/repeat/mapping stand-in checks pass; no real shuffles run     | PENDING                  | Run permutation scoring and interpret mean/std |
 
 Actual commands:
 
@@ -1169,7 +1163,7 @@ uses stand-ins.
 Native preparation used Python 3.11.9, NumPy 2.4.6, pandas 3.1.1, scikit-learn
 1.9.1 and Matplotlib 3.10.8. No dependencies were added. B6 is committed as
 `b189f65`; B7 changes are uncommitted. No model fitting, real permutation
-scoring or push was performed during verification. I stop before B8 until B7 is
+scoring or push was performed during verification. Stop before B8 until B7 is
 reviewed and continuation requested.
 
 ## B8: city-tier fairness at the fixed champion threshold
@@ -1234,7 +1228,7 @@ threshold=0.2.
 | precision             | 0.379747 | 0.312500 | 0.067247     | 6.724684              | 0.100000         | acceptable under review rule   |
 | false_positive_rate   | 0.086420 | 0.148649 | 0.062229     | 6.222890              | 0.100000         | acceptable under review rule   |
 
-I review rule: an absolute gap <= 10 percentage points is acceptable for this
+Review rule: an absolute gap <= 10 percentage points is acceptable for this
 illustrative review; a larger gap is unacceptable under this rule. This is not a
 fairness guarantee.
 
@@ -1257,7 +1251,7 @@ high-risk flags require human review.
 ### B8 verification — 11 December 2026
 
 **Gate: PASS — B8. ML audit: PASS for measured subgroup arithmetic and
-fixed-model evaluation.** I completed execution and recorded the results. All
+fixed-model evaluation.** Completed execution and recorded the results. All
 four notebook cells executed without fitting; the graph was visually inspected
 and protected artifact hashes were unchanged. Native execution used Python
 3.11.9, pandas 3.1.1 and scikit-learn 1.9.1, with the approved notebook
@@ -1279,16 +1273,16 @@ check:
 `docker compose run --rm -e PYTHONPATH=/app care python .cache/audit_b8_completion.py`
 independently reproduced all group counts/rates and four gaps from the saved
 champion and fixed holdout. The pasted table agrees. The full Docker suite
-passed **127 tests in 8.47 s**. I completed the B8 review before committing it
+passed **127 tests in 8.47 s**. Completed the B8 review before committing it
 and moving to B9. No training or model changes occurred.
 
 ## B9: model versioning and reusable inference
 
-**Gate: PASS — B9.** B8 was committed as `03bf006`; I completed B9, checked the
+**Gate: PASS — B9.** B8 was committed as `03bf006`; completed B9, checked the
 report, updated the documentation and included all B9 work in the commit. No
 model/scaler fitting was performed during verification.
 
-I run all four cells of `notebooks/10_part_b9_versioning_and_inference.ipynb`.
+Run all four cells of `notebooks/10_part_b9_versioning_and_inference.ipynb`.
 It reuses the existing fitted models selected only by five-fold training ROC
 AUC: **v1 logistic regression** (best untuned baseline) and **v2 tuned
 XGBoost**. `save_model_versions()` writes both joblib bundles plus the measured
@@ -1339,7 +1333,7 @@ belong to Part F.
 
 ### Historical B9 preparation verification — 11 December 2026
 
-The following describes preparation before I exported the canonical versions;
+The following describes preparation before exporting the canonical versions;
 its pending statuses are superseded by the completion review below.
 
 **ML audit: PASS for temporary export/reload, feature parity and inference
@@ -1353,7 +1347,7 @@ checks; canonical B9 artifacts and the full Part B gate remain PENDING.**
 | B.9 shared feature contract               | 20 predictions match their saved training-feature rows within 1e-9                                                  | PASS             |
 | B.9 single/batch parity                   | 20 fixed rows spanning the table and both city tiers; maximum difference 0, CSV difference 0; flags/order identical | PASS             |
 | B.9 no fitting or protected-file changes  | Fit methods forbidden during tests/notebook check; existing raw/processed/model SHA-256 hashes unchanged            | PASS             |
-| B.9 canonical model versions and registry | Created by me's first notebook cell                                                                                 | PENDING          |
+| B.9 canonical model versions and registry | Created by the first notebook cell                                                                                  | PENDING          |
 | B.9 report and full B gate                | Paste cell 4 output above, then request review                                                                      | PENDING          |
 
 Commands executed:
@@ -1363,10 +1357,10 @@ Commands executed:
 Native notebook/graph verification:
 `.venv/Scripts/python.exe .cache/verify_b9_notebook.py` executed all four cells
 in a temporary workspace, using the approved notebook environment; the graph was
-visually inspected. The delivered notebook is left unexecuted for my canonical
+visually inspected. The delivered notebook is left unexecuted for the canonical
 export. The `.cache` helper is temporary audit tooling; reproduce the workflow
 through the delivered notebook and committed tests. No dependencies were added.
-New B9 work is uncommitted pending my review.
+New B9 work is uncommitted pending review.
 
 Synthetic data, full-data cleaning/segmentation, repeated customers across the
 order split and post-delivery features remain limitations. Threshold 0.2 was
@@ -1395,7 +1389,7 @@ inspected and agrees with the numerical table.
 Independent canonical metrics: v1 ROC AUC **0.790111065405183**, F1 at 0.5
 **0.34285714285714286**; v2 ROC AUC **0.7927930892636774**, F1 at 0.5
 **0.3619047619047619**. Operational serving remains v2 at threshold **0.2**.
-These reproduce B3/B5 and my registry; neither version was selected using test
+These reproduce B3/B5 and the registry; neither version was selected using test
 performance. No new graph was needed: the executed notebook already contains the
 comparison graph accompanying the metric table.
 
@@ -1411,14 +1405,14 @@ rechecked B1, B3, B4, B5, B6 and recorded B7 evidence, then checked the fixed B2
 split, canonical B9 bundles/registry, all-row feature parity, B8 fairness and
 20-order inference parity. An initial notebook audit assumed exactly four code
 cells; it was corrected to count nonempty cells after observing the harmless
-trailing empty cell. The corrected audit passed; no project logic or my evidence
+trailing empty cell. The corrected audit passed; no project logic or the evidence
 was changed for that check. `.cache` audit scripts/logs are temporary and are
 not committed; reproduce B9 via the delivered notebook and pytest suite.
 
 Changed B9 paths: `src/predict.py`, `tests/test_prediction.py`,
 `notebooks/10_part_b9_versioning_and_inference.ipynb`, `models/model_v1.pkl`,
 `models/model_v2.pkl`, `models/model_registry.md`, `README.md` and this report.
-I included all verified B9 changes in the commit scope. I did not push the
+Included all verified B9 changes in the commit scope. Did not push the
 commit or start Part C.
 
 ## Part B completion gate — 11 December 2026
@@ -1445,11 +1439,11 @@ to begin Part C.
 
 Verification limits: no scaler/model/CV/search fit was repeated. K=2–6 candidate
 scores other than saved K=3 and B7 L1/L2/permutation measurements are checked
-against my executed notebook/report, not independently regenerated. B7 optional
+against the executed notebook/report, not independently regenerated. B7 optional
 interpretation-model export was not enabled. Saved fold/candidate arithmetic and
 fitted-model metrics were independently checked; those checks do not amount to a
 fresh training reproduction. Existing B1–B8 review records and commits remain
-the provenance for my manual runs.
+the provenance for the manual runs.
 
 Required limitations remain: synthetic data; deliberate all-data cleaning and
 segmentation; 468 shared customers across the mandated order split; actual
@@ -1468,32 +1462,31 @@ Part A cleaning also used full-data statistics. All data is synthetic.
 Known customer IDs receive their saved segment by lookup. An unknown customer ID
 raises a controlled validation error; no arbitrary cluster or default segment is
 assigned. The saved pipeline contains both the scaler and K-Means for
-reproducibility. I export checks its labels against the mapping and refuses to
+reproducibility. The export checks its labels against the mapping and refuses to
 overwrite existing B1 artifacts.
 
 ## Next authorized work
 
-I completed Part B and passed its gate. I have not started Part C. I will
+Completed Part B and passed its gate. Did not start Part C. Next,
 continue to run model training, CV and search fitting explicitly. Timing and
 HTTP checks remain in Part F.
 
-## Historical preparation verification — before my manual run
+## Historical preparation verification — before the manual run
 
-The following records my preparation checks on 9 December 2026. Its pending
+The following records the preparation checks on 9 December 2026. Its pending
 statuses and statements about absent outputs describe that earlier snapshot,
-before my manual run recorded above.
+before the manual run recorded above.
 
-**Gate: PENDING — B1. ML audit: UNVERIFIED for fitted results.** I verified
-preparation and non-training contracts only. At this preparation stage, I had
-not yet fitted the scalers or clustering models.
+**Gate: PENDING — B1. ML audit: UNVERIFIED for fitted results.** Verified
+preparation and non-training contracts only. At this preparation stage, no fitting had yet been performed on the scalers or clustering models.
 
 | Criterion ID | Requirement                                              | Evidence                                                                           | Status  | Action needed                                                    |
 | ------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------- |
 | B.1-input    | One customer row, three consistent historical attributes | Docker notebook preparation: 4,000 × 44 orders, 1,048 × 4 customers; focused tests | PASS    | None for preparation                                             |
-| B.1-scores   | Standardized K=2–6, seed 42, inertia/silhouette          | Code and configuration tests inspected; actual fits unexecuted                     | PENDING | I run the comparison                                             |
-| B.1-choice   | K justification using both measures                      | Notebook decision cell                                                             | PENDING | I enter K and 2–4 sentences                                      |
-| B.1-profiles | Counts, means, order refund rate and business names      | Arithmetic checked on a small fixture; actual segment profiles unavailable         | PENDING | I fit the final model and name the profiles                      |
-| B.1-export   | Mapping, joined orders and fitted scaler/K-Means         | Export guards tested with a predict-only stand-in; no real B1 artifacts created    | PENDING | I export and run reload checks                                   |
+| B.1-scores   | Standardized K=2–6, seed 42, inertia/silhouette          | Code and configuration tests inspected; actual fits unexecuted                     | PENDING | Run the comparison                                               |
+| B.1-choice   | K justification using both measures                      | Notebook decision cell                                                             | PENDING | Enter K and 2–4 sentences                                        |
+| B.1-profiles | Counts, means, order refund rate and business names      | Arithmetic checked on a small fixture; actual segment profiles unavailable         | PENDING | Fit the final model and name the profiles                        |
+| B.1-export   | Mapping, joined orders and fitted scaler/K-Means         | Export guards tested with a predict-only stand-in; no real B1 artifacts created    | PENDING | Export and run reload checks                                     |
 | B-AC-report  | Complete measured modelling report                       | B1 procedure recorded; measured tables and later tasks absent                      | PENDING | Add real B1 evidence after manual run; B2–B9 await authorization |
 
 | ML check         | Expected                                                | Observed                                                                | Evidence                                                     | Status                          |
@@ -1526,12 +1519,11 @@ cluster quality or real joblib round trips.
 
 The temporary, ignored `.cache/verify_b1_preparation.py` parsed all **11
 notebook code cells** and executed only the first **3 preparation cells**, with
-fitting blocked. Notebook outputs were left blank for my run. It also checked
+fitting blocked. Notebook outputs were left blank for the run. It also checked
 protected input hashes and confirmed that all three B1 artifact paths were
 absent.
 
-Docker Engine 29.10.1 and the existing `care` image were available after I
-started Docker. Preparation ran on Python 3.11.18, NumPy 2.4.6, pandas 3.1.1,
+Docker Engine 29.10.1 and the existing `care` image were available after starting Docker. Preparation ran on Python 3.11.18, NumPy 2.4.6, pandas 3.1.1,
 scikit-learn 1.9.1 and joblib 1.6.0. No new dependencies were installed. The
 existing host Black formatter needed execution outside the sandbox because its
 sandboxed launch hit a Windows DLL relocation error. Prettier formatted the
@@ -1539,4 +1531,4 @@ notebook with the explicit JSON parser.
 
 Changes: `src/segments.py`, `tests/test_segments.py`, the B1 notebook, this
 report and README. Base commit: `817c485`; no new commit or push was made. The
-next action is my manual B1 run and review, not B2 implementation.
+next action is the manual B1 run and review, not B2 implementation.

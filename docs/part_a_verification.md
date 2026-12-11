@@ -2,11 +2,11 @@
 
 Gate: PASS — Part A technical verification and authorized Git tracking.
 
-I checked Part A against the capstone brief and audited the data-processing
-evidence. I added focused test coverage, reviewed the changes, and committed
+Checked Part A against the capstone brief and audited the data-processing
+evidence. Added focused test coverage, reviewed the changes, and committed
 Part A on 9 December 2026. The inspected starting state was clean on `main`,
 with `57449dc` (verified Initialization) and `250f069`. No remote is configured.
-Parent instructions, plan and skills remain untouched. I reviewed Part A in
+Parent instructions, plan and skills remain untouched. Reviewed Part A in
 small steps before continuing implementation.
 
 ## Capstone verification
@@ -131,15 +131,15 @@ README and this report are recorded in the separate handoff commit
 
 No technical blocker remains. Future-phase paths, final 15+ commit history,
 model experiments and publication remain pending in their authorized phases. At
-this stage, I reviewed the purpose, code and outputs of each Part A sub-part
+this stage, reviewed the purpose, code and outputs of each Part A sub-part
 before moving on. Part B had not started.
 
 ## Learning notebook update — 9 December 2026
 
-I added a runnable notebook for the Part A examples and adopted a
+Added a runnable notebook for the Part A examples and adopted a
 one-sub-part-at-a-time workflow with concise explanations of the implementation
 and outputs. These preferences are recorded in the parent AGENTS.md and
-repository README. I recorded this workflow in a short plan note and added
+repository README. Recorded this workflow in a short plan note and added
 notebook-only kernel support. No other plan content was changed.
 
 `notebooks/01_part_a_walkthrough.ipynb` contains explanation/demo cells

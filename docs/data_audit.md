@@ -1,13 +1,13 @@
 # Part A — Data audit
 
-I generated this audit with `python -m scripts.part_a audit`. The raw table is
+Generated this audit with `python -m scripts.part_a audit`. The raw table is
 the basis of the audit and EDA; cleaning statistics use exact-deduplicated rows.
 Continuous report values are rounded to six decimals; calculations retain full
 precision.
 
 ## Provenance and versions
 
-I preserved the supplied Appendix A generator without reformatting, with
+Preserved the supplied Appendix A generator without reformatting, with
 seed 2604. All data and policies are synthetic and are not actual Swiggy
 records. Canonical runtime: Python 3.11.18, NumPy 2.4.6, pandas 3.1.1. The brief
 references NumPy 2.5.5; the verified Python 3.11 environment uses 2.4.6.

@@ -1,6 +1,6 @@
 # Part A — Exploratory data findings
 
-I generated these findings with `python -m scripts.part_a eda`. I used all
+Generated these findings with `python -m scripts.part_a eda`. Used all
 **4080 raw rows**, including the **80 duplicate rows**, before imputation. This
 differs deliberately from the 4000-row basis used for cleaning and modelling.
 Numeric summaries omit missing values column by column; paired correlations omit
