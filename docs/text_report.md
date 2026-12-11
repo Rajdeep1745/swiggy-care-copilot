@@ -591,6 +591,247 @@ check. No fitting was needed for this portability fix.
 | C4.5         | Saved fitted pipeline and reusable split contract              | Canonical model, membership CSV and source/settings JSON reload correctly | PASS   | None          |
 
 Completed C4 training evidence, canonical artifact export and non-fitting
-review. Prepared the completed C4 changes for the requested local commit.
-C5 preparation is the next authorized sub-part; all neural-network training
-remains manual. C6 and Parts D–F remain unstarted. No push was performed.
+review. Committed C4 as `b399912`
+(`feat(part-c): complete C4 TF-IDF ticket classifier and saved split`).
+Prepared C5 separately after that commit; all neural-network training remains
+manual. C6 and Parts D–F remain unstarted. No push was performed.
+
+## C5 — MiniLM + PyTorch classifier
+
+### Preparation and architecture
+
+Prepared the shared lazy/cached CPU encoder in `src/embeddings.py`, C5 neural
+training/evaluation/persistence in `src/ticket_mlp.py`, and the four-action-cell
+notebook `notebooks/15_part_c5_embedding_mlp.ipynb`. Kept the encoder separate so
+C/D/E can reuse one model/cache; reused C1 cleaning and C4 split/metric helpers
+rather than duplicating them. No retrieval or routing implementation is included.
+
+Configured `sentence-transformers/all-MiniLM-L6-v2` for CPU inference on lightly
+cleaned, unstemmed text with stop words retained. The loader defaults to cached
+files only; downloads require explicit `allow_download=True`. Cached objects are
+shared by requested/resolved revision. Record the actual resolved revision from
+the model configuration where exposed; report its absence rather than inventing
+a hash. Assert 384 embedding columns and reject nonfinite output. MiniLM weights
+are not fine-tuned. Select embedding rows by C4's exact saved train/test IDs,
+never by a second random split.
+
+Docker uses the persistent `HF_HOME` cache volume. Native notebooks use the
+ignored repository `.cache/huggingface` directory unless `HF_HOME` is set.
+Each cache needs its own initial download. A read-only Docker audit can point
+`HF_HOME` at `/app/.cache/huggingface` to reuse a populated native cache rather
+than downloading again. No transformer model cache belongs in Git.
+
+Prepared `Linear(384,128) → ReLU → Dropout(0.2) → Linear(128,6)` with raw logits,
+`nn.CrossEntropyLoss`, integer `torch.long` labels, Adam at learning rate 0.001,
+batch size 32, seed 42 and at least 100 epochs. Training uses one CPU compute
+thread and restores the previous thread setting afterward. Dropout regularizes
+hidden-feature coadaptation on the small synthetic corpus. The batch loop clears
+gradients, performs the forward pass, computes loss, backpropagates and steps
+the optimizer in that order. Record sample-weighted mean epoch loss every ten
+epochs. Only training arrays enter the training function.
+
+Evaluation calls `eval()` and uses `torch.no_grad()`, disabling dropout without
+updating weights. Reuse the six-class report order for precision, recall, F1,
+macro-F1 and all 36 confusion counts. The notebook reports evaluation-mode
+train/test loss and macro-F1 and generates two sentences interpreting the actual
+logged loss endpoints and train/test gap. No minimum MLP score is specified.
+No real C5 losses, embedding matrix or classifier metrics have been claimed.
+
+### Explicit manual run and required artifacts
+
+Notebook action cell 2 explicitly opts into the first free encoder download,
+then runs the 100-epoch training call manually. Set `ALLOW_DOWNLOAD=False` when
+the cache is already populated. After reviewing results, set
+**`SAVE_ARTIFACTS=True` in action cell 4** to save:
+
+- `models/ticket_mlp_v1.pt`: CPU-loadable state_dict weights.
+- `models/ticket_mlp_v1.json`: architecture, label order, encoder provenance,
+  preprocessing, exact split IDs/source fingerprints, training settings,
+  library versions and the actual ten-epoch loss log.
+
+Existing destinations are protected from replacement. Reload uses CPU mapping
+and `weights_only=True`, restores the configured architecture in evaluation
+mode and checks probability agreement on the same encoded holdout features at absolute
+tolerance 1e-7 with rtol 0. This is an MLP reload check, separate from the later
+Part F refund-model precision contract. No canonical C5 weight/metadata file
+has been created during preparation.
+
+### Notebook evidence
+
+<!-- C5-RESULTS:START -->
+
+### C5 notebook results
+
+Encoded lightly cleaned, unstemmed ticket text with sentence-transformers/all-MiniLM-L6-v2
+on CPU and asserted the full embedding shape **(900, 384)**.
+Retained stop words and word forms; did not fine-tune MiniLM.
+Resolved encoder revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41.
+Environment: Python 3.11.9; torch 2.9.1+cpu; sentence-transformers 3.4.1; transformers 4.48.3; NumPy 2.4.6
+
+Reused C4's exact saved ticket IDs: 720 training and
+180 test tickets. Integer label indices follow the original
+brief's six-category order. The ID mapping, not a second random split, selected
+embedding rows.
+
+#### Training setup
+
+Used Linear(384,128) -> ReLU -> Dropout(0.2)
+-> Linear(128,6), returning raw logits.
+Applied nn.CrossEntropyLoss to those logits and torch.long class indices.
+Used Adam at learning rate 0.001, batch size
+32, seed 42, 100 epochs and
+1 CPU compute thread during training.
+Dropout regularizes hidden-feature coadaptation on the small synthetic corpus.
+
+Executed the required order in every batch: clear gradients, forward pass,
+compute loss, backward pass, optimizer step. All neural-network training was
+executed manually; the test partition did not participate in training.
+
+#### Training loss every ten epochs
+
+| epoch | training_loss |
+| ----- | ------------- |
+| 10    | 0.142646      |
+| 20    | 0.059933      |
+| 30    | 0.032329      |
+| 40    | 0.022171      |
+| 50    | 0.014579      |
+| 60    | 0.011657      |
+| 70    | 0.009100      |
+| 80    | 0.005167      |
+| 90    | 0.005377      |
+| 100   | 0.004858      |
+
+Recorded sample-weighted mean training-mode loss. The notebook includes its
+loss curve and the following evaluation-mode train/test comparison.
+
+| partition | evaluation_loss | macro_f1 |
+| --------- | --------------- | -------- |
+| train     | 0.002503        | 1.000000 |
+| test      | 0.054212        | 0.977866 |
+
+#### Held-out per-class metrics
+
+| category              | precision | recall   | f1       | support |
+| --------------------- | --------- | -------- | -------- | ------- |
+| late_delivery         | 1.000000  | 0.966667 | 0.983051 | 30      |
+| wrong_or_missing_item | 1.000000  | 1.000000 | 1.000000 | 30      |
+| payment_failure       | 0.967742  | 1.000000 | 0.983607 | 30      |
+| refund_status         | 0.966667  | 0.966667 | 0.966667 | 30      |
+| food_quality          | 1.000000  | 0.966667 | 0.983051 | 30      |
+| app_or_account        | 0.935484  | 0.966667 | 0.950820 | 30      |
+
+Test macro-F1 = **0.9778657652**.
+The brief specifies no minimum MLP score.
+
+#### Full held-out confusion matrix
+
+| actual_category       | late_delivery | wrong_or_missing_item | payment_failure | refund_status | food_quality | app_or_account |
+| --------------------- | ------------- | --------------------- | --------------- | ------------- | ------------ | -------------- |
+| late_delivery         | 29            | 0                     | 0               | 0             | 0            | 1              |
+| wrong_or_missing_item | 0             | 30                    | 0               | 0             | 0            | 0              |
+| payment_failure       | 0             | 0                     | 30              | 0             | 0            | 0              |
+| refund_status         | 0             | 0                     | 0               | 29            | 0            | 1              |
+| food_quality          | 0             | 0                     | 0               | 1             | 29           | 0              |
+| app_or_account        | 0             | 0                     | 1               | 0             | 0            | 29             |
+
+Rows are actual categories; columns are predictions. Evaluation used eval()
+and torch.no_grad(), with dropout disabled and no parameter updates.
+Per-class F1 bars and the confusion heatmap accompany the numerical tables.
+
+#### Loss and overfitting discussion
+
+Recorded training loss decreased from 0.142646 at epoch 10 to 0.004858 at epoch 100, indicating improved fit over the logged interval. Evaluation-mode train/test macro-F1 were 1.000000 and 0.977866 (gap 0.022134); the higher training score is consistent with a generalization gap, while synthetic templates limit this diagnosis.
+
+#### Saved weights and limits
+
+Saved models/ticket_mlp_v1.pt and models/ticket_mlp_v1.json; split IDs match and reload maximum probability difference = 0.
+
+Kept downloaded MiniLM files in the ignored/shared HF cache rather than Git.
+Saved metadata records encoder provenance, architecture, label order, split
+IDs, training configuration and the actual loss log. These synthetic/template
+results do not establish real-world performance. C6 classifier comparison,
+error analysis and routing selection remain a separate next step.
+
+<!-- C5-RESULTS:END -->
+
+### Historical preparation verification
+
+Ran `docker compose run --rm care python -m pytest -q`: **290 passed in
+14.58 s**, including 31 C5 cases. An initial focused C5 run passed **30 tests
+in 5.85 s** before the final training-ID overlap case was added; that final
+case is included in the full result. No real neural training or download ran.
+
+Checked cache reuse/offline defaults and resolved-revision aliasing with an
+encoder stand-in; validated finite float32 N × 384 outputs and original ticket
+row alignment through the exact C4 split. Confirmed lightly cleaned words and
+stop words were retained. Inspected the installed SentenceTransformer source
+to confirm constructor support for revision, local_files_only and cache_folder
+without constructing an encoder.
+
+Verified the two Linear layers, ReLU, positive dropout, CPU tensors, torch.long
+targets, CrossEntropyLoss and Adam learning rate. Tested all five training-loop
+steps in order over 100 stand-in epochs with a ten-point loss log; these were
+orchestration fixtures, not a real optimization run. Blocked real tensor
+backward calls, Adam updates and encoder creation/downloads in C5 tests.
+Inference checks observed eval mode and disabled gradients and confirmed
+parameters were unchanged. Temporary fixtures checked weight/metadata round
+trips, probability agreement, changed training records/label-order rejection,
+training-ID overlap rejection and refusal to overwrite existing artifacts.
+Random fixture weights/loss logs are not graded modelling evidence.
+
+An inline guarded Docker import/syntax check confirmed the encoder was not
+constructed, sentence_transformers was not eagerly imported, all four notebook
+action cells parsed with unset execution counts and empty outputs, exactly one
+manual training call was present, download opt-in was explicit and export was
+off. No canonical C5 files exist. Kept committed raw/processed data, C4/risk
+models, generator, dependency pins and Docker configuration unchanged.
+Formatted new Python/notebook code with the existing Black installation and
+Markdown with Prettier. Did not execute notebook cells or render C5 graphs.
+
+### Completion review
+
+Loaded the saved CPU weights and re-encoded the original 900 lightly cleaned
+tickets in Docker using only the populated native MiniLM cache, with
+`HF_HOME=/app/.cache/huggingface`, `HF_HUB_OFFLINE=1` and
+`TRANSFORMERS_OFFLINE=1`. No downloads, optimizer steps or backward calls were
+permitted. Reused the exact C4 split IDs and confirmed source/training-row
+fingerprints. The resolved revision was
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`; embedding shape was 900 × 384.
+
+Prediction-only evaluation reproduced the printed per-class table and all 36
+confusion counts. Test macro-F1 was **0.9778657651816863**, training macro-F1
+was **1.0**, and evaluation losses were **0.0025030198 / 0.0542117916** for
+train/test. Every test confusion row sums to 30; four tickets were misclassified.
+The saved configuration matches the prescribed architecture, dropout 0.2,
+Adam 0.001, seed 42, batch size 32, 100 epochs and one training CPU thread.
+
+Checked all ten epoch-10-through-100 loss entries against the saved JSON and
+notebook/report, including endpoints 0.1426464885 and 0.0048581477. These logs
+were checked from recorded evidence, not regenerated by training. Reviewed
+saved notebook execution counts 1–4 with no errors, its exact printed block,
+loss curve, train/test bars, per-class F1 graph and confusion heatmap. The
+two-sentence discussion agrees with the endpoint loss decrease and measured
+0.0221342348 macro-F1 gap, retaining the synthetic-template limitation.
+
+The weights and metadata loaded without training and their hashes remained
+unchanged. The notebook recorded zero reload probability difference on the
+same encoded features. Before committing, ran
+`docker compose run --rm care python -m pytest -q tests/test_ticket_mlp.py`:
+**31 passed in 5.50 s**. The full-suite preparation result remains **290 passed
+in 14.58 s**; no full-suite rerun is implied by this saved-evidence review.
+
+**Gate: PASS — C5 MiniLM + PyTorch classifier.**
+
+| Criterion ID | Requirement                                                         | Evidence                                                                         | Status | Action needed |
+| ------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------ | ------------- |
+| C5.1         | Lightly cleaned MiniLM embeddings with 384 columns                  | Offline cached-encoder inference reproduced 900 × 384; pinned revision verified  | PASS   | None          |
+| C5.2         | Same saved ticket IDs as C4                                         | Saved 720/180 membership and source fingerprints match                           | PASS   | None          |
+| C5.3         | Required setup and >=100 epochs                                     | Source, saved configuration and executed notebook agree; no training rerun       | PASS   | None          |
+| C5.4         | Ten loss points, full metrics/confusion and two-sentence discussion | Recorded JSON/notebook/report and inspected graph agree                          | PASS   | None          |
+| C5.5         | Eval/no-grad evaluation without updates                             | Guarded prediction-only audit reproduced scores with no backward/optimizer steps | PASS   | None          |
+| C5.6         | Required weights and reproducible reload                            | Canonical PT/JSON load on CPU; notebook reload difference zero; hashes unchanged | PASS   | None          |
+
+Completed C5 manual-run evidence, saved weights/metadata and non-training review.
+Prepared C5 for the requested local commit. C6 comparison/error analysis/routing
+is the next authorized sub-part; Parts D–F remain unstarted. No push was performed.

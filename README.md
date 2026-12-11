@@ -10,12 +10,14 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **C1–C4 complete; C5 preparation is next.** The Part B gate passed.
+Current scope: **C1–C5 complete; C6 preparation is next.** The Part B gate passed.
 C2 saved matrices, arithmetic and graphs passed review. C3 category counts,
 saved notebook and graph passed review. C2/C3 are jointly committed as `eee25aa`.
 C4 saved-model evaluation reproduced macro-F1 **0.9498525082**, its full confusion
 table and training-only vocabulary/IDF. The fitted pipeline and fixed split
-contract are saved. C5 training remains manual; C6 and Parts D–F have not started.
+contract are saved and committed as `b399912`. C5 saved weights, cached encoder,
+metrics and graphs passed review: test macro-F1 **0.9778657652**. C6 is next;
+Parts D–F have not started.
 
 Initialization, Part A and B1–B4 are verified; B4/graph work is
 committed as `5e3140f`. Completed B4 training, CV, graphs and artifact export.
@@ -306,8 +308,8 @@ Prepared `notebooks/14_part_c4_tfidf_classifier.ipynb` with four action cells:
 inspect the fixed 720/180 stratified split; manually fit fresh training-only
 TF-IDF and logistic regression; inspect per-class metrics, macro-F1 and the full
 confusion matrix with graphs; then explicitly export/reload and print evidence.
-**Run action cell 2 manually.** The required macro-F1 >= 0.85 remains unverified
-until the run; no C4 score or trained artifact has been claimed.
+**Run action cell 2 manually when reproducing training.** Check the required
+macro-F1 >= 0.85 from the actual result; the completed run is summarized below.
 
 After reviewing results, set `SAVE_ARTIFACTS=True` in action cell 4 to create
 `models/ticket_tfidf_v1.pkl` and its saved ticket-split contract. Existing files
@@ -316,6 +318,24 @@ are protected from overwrite. Paste the full printed block between the
 save the notebook for review. Completed the manual run/export and reviewed the
 saved model and graphs without refitting: **macro-F1 0.9498525082**, 791 features,
 and 30 test tickets in each class. C4 passes. Keep C5/C6 separate from this task.
+
+### C5: MiniLM embeddings and manual PyTorch training
+
+Prepared `notebooks/15_part_c5_embedding_mlp.ipynb` with four action cells.
+Cell 1 loads C4's exact saved split. **Run cell 2 manually:** it explicitly
+permits the first free MiniLM download, encodes lightly cleaned unstemmed text
+into 384 columns, then trains a 384 → 128 → 6 ReLU/dropout network for 100
+epochs on CPU. The shared loader defaults to offline cache reuse outside this
+explicit step. No encoder downloads or real training occurred in verification.
+
+Cell 3 reports the actual ten-epoch loss log, train/test evaluation and six-class
+metrics/graphs. After review, **set `SAVE_ARTIFACTS=True` in cell 4** to save
+`models/ticket_mlp_v1.pt` and its JSON metadata, verify reload agreement and print
+the complete report block. Paste it between `C5-RESULTS:START` and
+`C5-RESULTS:END` in `docs/text_report.md`, then save the notebook. C5 metrics
+and artifacts were reviewed after the manual run: **macro-F1 0.9778657652**,
+four test errors, 900 × 384 embeddings and ten recorded loss points. C5 passes;
+C6 comparison/routing is a separate next step.
 
 ## Setup
 
