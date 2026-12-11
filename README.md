@@ -10,10 +10,12 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **C1–C3 complete; C4 preparation is next.** The Part B gate passed.
+Current scope: **C1–C4 complete; C5 preparation is next.** The Part B gate passed.
 C2 saved matrices, arithmetic and graphs passed review. C3 category counts,
-saved notebook and graph passed review. C4 fitting remains manual; C5–C6 and
-Parts D–F have not started.
+saved notebook and graph passed review. C2/C3 are jointly committed as `eee25aa`.
+C4 saved-model evaluation reproduced macro-F1 **0.9498525082**, its full confusion
+table and training-only vocabulary/IDF. The fitted pipeline and fixed split
+contract are saved. C5 training remains manual; C6 and Parts D–F have not started.
 
 Initialization, Part A and B1–B4 are verified; B4/graph work is
 committed as `5e3140f`. Completed B4 training, CV, graphs and artifact export.
@@ -297,6 +299,23 @@ Run the notebook to review the table and graph, then copy action cell 3's comple
 printed block between `C3-RESULTS:START` and `C3-RESULTS:END` in
 `docs/text_report.md`. Reviewed the saved table, graph and pasted block; C3
 passes. C4 classifier preparation remains the next authorized step.
+
+### C4: manual TF-IDF classifier training
+
+Prepared `notebooks/14_part_c4_tfidf_classifier.ipynb` with four action cells:
+inspect the fixed 720/180 stratified split; manually fit fresh training-only
+TF-IDF and logistic regression; inspect per-class metrics, macro-F1 and the full
+confusion matrix with graphs; then explicitly export/reload and print evidence.
+**Run action cell 2 manually.** The required macro-F1 >= 0.85 remains unverified
+until the run; no C4 score or trained artifact has been claimed.
+
+After reviewing results, set `SAVE_ARTIFACTS=True` in action cell 4 to create
+`models/ticket_tfidf_v1.pkl` and its saved ticket-split contract. Existing files
+are protected from overwrite. Paste the full printed block between the
+`C4-RESULTS:START` and `C4-RESULTS:END` markers in `docs/text_report.md`, then
+save the notebook for review. Completed the manual run/export and reviewed the
+saved model and graphs without refitting: **macro-F1 0.9498525082**, 791 features,
+and 30 test tickets in each class. C4 passes. Keep C5/C6 separate from this task.
 
 ## Setup
 

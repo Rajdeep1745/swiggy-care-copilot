@@ -396,6 +396,201 @@ Before the joint C2/C3 commit, ran
 | C3.3         | Runnable notebook and matching comparison graph | Three saved executed action cells, inspected graph and matching report | PASS   | None          |
 
 Completed C3 numerical evidence, manual notebook execution and graph review.
-C2 and C3 are ready for the requested joint local commit. C4 preparation is
-the next authorized step; its vectorizer and model fitting remain manual.
+Committed C2 and C3 together as `eee25aa`
+(`feat(part-c): complete C2 text features and C3 class balance`). Prepared C4
+separately after that commit; its vectorizer and model fitting remain manual.
 No push was performed.
+
+## C4 — TF-IDF + logistic regression
+
+### Preparation and model contract
+
+Prepared reusable C4 helpers in `src/text.py` and the four-action-cell notebook
+`notebooks/14_part_c4_tfidf_classifier.ipynb`. Fixed the split at 80/20,
+`random_state=42`, stratified on category and based on the canonical saved row
+order. Retained ticket IDs for membership and validation only. The non-fitting
+split contains 720 training tickets and 180 test tickets, with 120/30 tickets
+per category and no shared ticket IDs.
+
+Constructed a fresh sklearn pipeline with the importable C1 `preprocess`
+tokenizer, word unigrams/bigrams, smoothed IDF and L2 normalization, followed by
+logistic regression (`C=1.0`, `solver=lbfgs`, `max_iter=2000`, seed 42). These
+initial settings were chosen before any C4 test results existed. Both vocabulary
+and IDF are fitted inside the pipeline on training text only; no C2 full-corpus
+vectorizer is reused. Pass only raw ticket text as model input and category as
+the target. No scaler is required for these sparse normalized text features.
+
+Reserved all vectorizer/classifier fitting for manual execution in notebook
+action cell 2. The evaluator predicts without updating the pipeline, rejects
+overlap with recorded training IDs, and returns per-class precision/recall/F1,
+support, macro-F1, a full 6 × 6 confusion table in brief order, and row-aligned
+predictions. The required test macro-F1 floor remains **0.85**; no measured C4
+score has been claimed. If the floor is unmet, retain the actual result and
+investigate training-only evidence rather than repeatedly tuning on the holdout.
+
+### Explicit artifact export
+
+Notebook action cell 4 defaults to `SAVE_ARTIFACTS=False`. After reviewing the
+manual run, set it to `True` and rerun that cell to create:
+
+- `models/ticket_tfidf_v1.pkl`: the fitted pipeline itself, with an importable
+  tokenizer and recorded training IDs/content fingerprint.
+- `data/processed/ticket_split.csv`: exact ticket ID membership for C4/C5.
+- `data/processed/ticket_split_metadata.json`: source fingerprint, seed, test
+  size, stratification field and fixed reporting-label order.
+
+Export validates training IDs and contents against the fixed split and refuses
+any existing destination. Reload checks verify saved membership and all held-out
+predicted labels without fitting. The split loader rejects changed source data,
+settings or membership; C5 must reuse this contract. Load only trusted local
+joblib files. No canonical C4 model or split files have been created during
+preparation.
+
+### Notebook evidence
+
+<!-- C4-RESULTS:START -->
+
+### C4 notebook results
+
+Fitted a fresh TF-IDF/logistic pipeline on 720 training tickets.
+Used the seed-42 stratified 80/20 split; evaluated the same 180
+held-out tickets without refitting or changing settings from their results.
+
+Environment: Python 3.11.9; pandas 3.1.1; scikit-learn 1.9.1; NLTK 3.10.4
+
+#### Fixed split counts
+
+| category              | train | test |
+| --------------------- | ----- | ---- |
+| late_delivery         | 120   | 30   |
+| wrong_or_missing_item | 120   | 30   |
+| payment_failure       | 120   | 30   |
+| refund_status         | 120   | 30   |
+| food_quality          | 120   | 30   |
+| app_or_account        | 120   | 30   |
+
+Retained ticket IDs for membership only; passed raw ticket_text to the pipeline
+and category as the training target. Applied the importable C1 preprocess
+tokenizer inside a fresh vectorizer, with word unigrams/bigrams, smoothed IDF
+and L2 normalization. Used logistic regression C=1.0, solver=lbfgs,
+max_iter=2000 and random_state=42. No C2 descriptive vocabulary was reused.
+
+Fitted vocabulary features = 791.
+Logistic iterations = [21].
+All vectorizer and model fitting was executed manually.
+
+#### Held-out per-class metrics
+
+| category              | precision | recall   | f1       | support |
+| --------------------- | --------- | -------- | -------- | ------- |
+| late_delivery         | 0.966667  | 0.966667 | 0.966667 | 30      |
+| wrong_or_missing_item | 0.935484  | 0.966667 | 0.950820 | 30      |
+| payment_failure       | 0.937500  | 1.000000 | 0.967742 | 30      |
+| refund_status         | 0.964286  | 0.900000 | 0.931034 | 30      |
+| food_quality          | 1.000000  | 0.900000 | 0.947368 | 30      |
+| app_or_account        | 0.906250  | 0.966667 | 0.935484 | 30      |
+
+Test macro-F1 = **0.9498525082**.
+Required macro-F1 >= 0.85: **PASS**.
+
+#### Full confusion matrix
+
+| actual_category       | late_delivery | wrong_or_missing_item | payment_failure | refund_status | food_quality | app_or_account |
+| --------------------- | ------------- | --------------------- | --------------- | ------------- | ------------ | -------------- |
+| late_delivery         | 29            | 0                     | 0               | 0             | 0            | 1              |
+| wrong_or_missing_item | 1             | 29                    | 0               | 0             | 0            | 0              |
+| payment_failure       | 0             | 0                     | 30              | 0             | 0            | 0              |
+| refund_status         | 0             | 1                     | 1               | 27            | 0            | 1              |
+| food_quality          | 0             | 1                     | 0               | 1             | 27           | 1              |
+| app_or_account        | 0             | 0                     | 1               | 0             | 0            | 29             |
+
+Rows are actual categories; columns are predicted categories. Every row sum
+matches its true test count. The notebook pairs the split/metric tables with
+a split-count graph, per-class F1 graph and confusion heatmap.
+
+#### Artifacts and limits
+
+Saved models/ticket_tfidf_v1.pkl, data/processed/ticket_split.csv and data/processed/ticket_split_metadata.json. Reloaded split IDs and all held-out predicted labels match.
+
+Saved split membership is intended for reuse by C5. Kept the original six-label
+report order even when the estimator stores classes alphabetically. These data
+are synthetic and templated, so repeated phrasing can make random holdout
+performance optimistic. Did not tune against test results or implement the C6
+router in C4. If the score floor is unmet, retain this result and investigate
+training-only evidence before making another modelling choice.
+
+<!-- C4-RESULTS:END -->
+
+### Historical preparation verification
+
+Ran `docker compose run --rm care python -m pytest -q`: **259 passed in
+11.53 s**, including 26 C4 cases. Earlier focused C4 preparation checked
+24 cases successfully before adding the final training-overlap/content guards;
+the final full run includes those guards. No real fitting was performed.
+
+Verified fixed membership, 720/180 sizes, 120/30 class counts, disjoint IDs,
+fresh unfitted vectorizer construction and importable tokenization. Checked
+training orchestration with a stand-in, exact six-class metric arithmetic,
+undefined-score handling, confusion row totals, text-only evaluation and
+rejection of training-row evaluation. Temporary-path stand-in artifacts checked
+joblib round-trip prediction agreement, exact split reuse, changed-source and
+tampered-contract rejection, and preservation of existing destination files.
+Stand-in scores are fixture checks and are not measured classifier results.
+
+An inline Docker check blocked CountVectorizer/TfidfVectorizer fitting,
+LogisticRegression fitting and Pipeline fitting before importing `src.text`.
+The import and unfitted factory succeeded. Parsed all four notebook action
+cells, confirmed unset execution counts and empty outputs, found one explicit
+manual training call, and confirmed export defaults to off. No canonical C4
+artifact exists. Did not execute notebook cells, render their graphs or claim
+an actual trained-model reload. Existing raw/processed data, saved risk models,
+generator, dependencies and Docker configuration remained unchanged.
+
+### Completion review
+
+Loaded the trusted saved pipeline in a fresh Docker Python process with
+vectorizer, logistic and Pipeline fitting blocked. Reloaded the exact saved
+720/180 split and reproduced all reported per-class metrics and all 36 confusion
+counts. Test macro-F1 was **0.9498525081767798**, passing the required 0.85 floor.
+Each confusion row sums to 30; nine of 180 test tickets were misclassified.
+
+Verified all 791 vocabulary features against C1-preprocessed training unigrams
+and bigrams, and independently checked saved smoothed IDF against training-row
+document frequencies within absolute tolerance 1e-12. The logistic model records
+21 optimizer iterations. Saved training IDs agree with the fixed manifest.
+The pipeline loads through importable project functions without retraining.
+
+Reviewed saved notebook execution counts **1, 2, 3, 5**: action cell 4 was rerun
+for explicit export after the initial run. No error outputs were present. The
+final printed block exactly matched the pasted evidence before formatting.
+Inspected the saved split-count figure, per-class F1 bars and confusion heatmap;
+all agree with the report. Verified the model, split CSV and split JSON exist
+and kept their hashes unchanged throughout the review.
+
+Before the C4 commit, ran
+`docker compose run --rm care python -m pytest -q tests/test_ticket_classifier.py`:
+**26 passed in 2.27 s**. The full-suite preparation result remains **259 passed
+in 11.53 s**; no full-suite rerun is implied by this saved-evidence review.
+No model/scaler/vectorizer fitting, tuning or raw-data changes occurred.
+
+The staged whitespace check identified native Windows line endings in the
+derived split CSV, whose Git rule preserves bytes. Normalized only that CSV
+to LF, verified all parsed records/membership unchanged, and made future split
+exports use LF explicitly. The fitted model and raw files were unchanged.
+The focused suite then passed **26 tests in 2.20 s**, including the LF export
+check. No fitting was needed for this portability fix.
+
+**Gate: PASS — C4 TF-IDF + logistic regression.**
+
+| Criterion ID | Requirement                                                    | Evidence                                                                  | Status | Action needed |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------ | ------------- |
+| C4.1         | Fixed stratified 80/20 split, seed 42                          | Saved 720/180 split, 30 test tickets per class, disjoint IDs              | PASS   | Reuse in C5   |
+| C4.2         | Train-only TF-IDF preprocessing in serializable pipeline       | Fresh-process saved pipeline load; training vocabulary and IDF verified   | PASS   | None          |
+| C4.3         | Per-class metrics, macro-F1 and complete 6 × 6 confusion table | Saved-model evaluation reproduces tables and inspected graphs             | PASS   | None          |
+| C4.4         | Test macro-F1 >= 0.85                                          | Actual test macro-F1 0.9498525081767798                                   | PASS   | None          |
+| C4.5         | Saved fitted pipeline and reusable split contract              | Canonical model, membership CSV and source/settings JSON reload correctly | PASS   | None          |
+
+Completed C4 training evidence, canonical artifact export and non-fitting
+review. Prepared the completed C4 changes for the requested local commit.
+C5 preparation is the next authorized sub-part; all neural-network training
+remains manual. C6 and Parts D–F remain unstarted. No push was performed.
