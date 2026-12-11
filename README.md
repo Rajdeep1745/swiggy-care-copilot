@@ -10,7 +10,12 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **Part B complete** — Passed the gate; Part C had not started at that checkpoint. Initialization, Part A and B1–B4 are verified; B4/graph work is
+Current scope: **C1–C3 complete; C4 preparation is next.** The Part B gate passed.
+C2 saved matrices, arithmetic and graphs passed review. C3 category counts,
+saved notebook and graph passed review. C4 fitting remains manual; C5–C6 and
+Parts D–F have not started.
+
+Initialization, Part A and B1–B4 are verified; B4/graph work is
 committed as `5e3140f`. Completed B4 training, CV, graphs and artifact export.
 Completed B5 searches, comparisons, graphs and tuning-artifact export; stored
 candidate arithmetic and model predictions are verified. B5 is committed as
@@ -22,8 +27,8 @@ reviewed. Optional B7 model export was not enabled. B7 is committed as
 `7e6f45b`. B8's four-cell notebook and fairness tables/graph are verified
 without fitting; completed execution and recorded the results. B8 is committed
 as `03bf006`. Completed B9 export and recorded the results. Both version
-files, registry, inference contracts and the Part B gate are verified. Parts C–F
-have not started. Part A evidence is in `docs/data_audit.md`,
+files, registry, inference contracts and the Part B gate are verified.
+Part A evidence is in `docs/data_audit.md`,
 `docs/eda_findings.md`, and `docs/part_a_verification.md`.
 
 ### B1: manual learning workflow
@@ -266,6 +271,32 @@ The executed notebook graph was visually inspected. No fitting occurred.
 are in `docs/modelling_report.md`. Training CV/candidate fits and B7 experiments
 were not rerun; saved outputs and arithmetic were checked. Did not start
 Part C. Full timings/API checks remain in Part F.
+
+### C1–C3: ticket preprocessing, descriptive features and class balance
+
+Completed C1 ordered cleaning, negation-aware stop-word removal and Porter
+stemming, with an unstemmed representation retained for later embeddings.
+The executed C1 notebook and its measured evidence are in
+`notebooks/11_part_c1_ticket_preprocessing.ipynb` and `docs/text_report.md`.
+
+Prepared `notebooks/12_part_c2_bow_and_tfidf.ipynb` with four action cells.
+Run them in order with the pinned notebook kernel. **Action cell 2 fits the
+BoW/TF-IDF vectorizers and must be run manually.** It builds full-corpus sparse
+matrices for description only; later classifier fitting must use training-only
+vocabularies. The next cells show manual natural-log TF-IDF arithmetic for a
+real ticket, five highest-scoring terms, tables and graphs. Replace the text
+between `C2-RESULTS:START` and `C2-RESULTS:END` in `docs/text_report.md` with
+the complete block printed by action cell 4, then save and review the notebook.
+Completed the manual C2 run and reviewed both saved **900 × 174** matrices,
+**95.984674%** sparsity, manual TF-IDF arithmetic and both graphs. No vectorizer
+fitting was repeated during the review.
+
+Completed `notebooks/13_part_c3_class_balance.ipynb` with three action cells and
+no fitting. All six original categories contain **150 tickets each** out of 900.
+Run the notebook to review the table and graph, then copy action cell 3's complete
+printed block between `C3-RESULTS:START` and `C3-RESULTS:END` in
+`docs/text_report.md`. Reviewed the saved table, graph and pasted block; C3
+passes. C4 classifier preparation remains the next authorized step.
 
 ## Setup
 

@@ -147,3 +147,255 @@ Did not start C2–C6 or fit a vectorizer/model, download embeddings, change
 dependencies or change raw data.
 The next planned sub-part is C2 BoW/TF-IDF. Work on C2 was not authorized or
 started as part of this C1 review. Did not push this work.
+
+## C2 — BoW and TF-IDF
+
+### Preparation and method
+
+Prepared reusable C2 functions in `src/text.py` and a four-action-cell notebook,
+`notebooks/12_part_c2_bow_and_tfidf.ipynb`. Reused C1 token lists without another
+cleaning/tokenization pass. Added unfitted word-unigram vectorizer construction
+and an explicit manual-fitting function for full-corpus descriptive matrices.
+Kept all matrices sparse and all operations in memory; no artifacts are saved.
+
+Reserved vectorizer fitting for manual execution in notebook action cell 2.
+Full-corpus matrix summaries are descriptive only. Later classifier training
+must learn a fresh vocabulary and IDF on training tickets only; these C2
+vectorizers must not be reused for that classifier.
+
+Implemented `tfidf_manual(corpus, doc_index, term)` for sequences of preprocessed
+token lists. Used TF = count / document length and IDF = ln(N / df), with no
+smoothing, added constant or vector normalization. Empty documents count in N.
+Defined absent/empty-term, empty-document and empty-corpus-at-index-zero scores
+as zero. Rejected malformed tokens, noninteger/out-of-range document indices
+and multiword terms. Matched supplied terms exactly; no implicit stemming occurs
+inside the manual calculation. Ranked unique terms by descending score, with
+alphabetical ordering for exact ties.
+
+Configured library TF-IDF with raw counts, smoothed IDF
+`ln((1 + N) / (1 + df)) + 1`, and L2 normalization. These library weights are
+not expected to equal the prescribed manual scores. Calculated matrix sparsity
+from actual nonzero cells without densifying; zero-size shapes use 0.0% zeros.
+
+### Notebook evidence
+
+<!-- C2-RESULTS:START -->
+
+### C2 notebook results
+
+Built full-corpus BoW and TF-IDF matrices from 900 C1-preprocessed
+token-list documents for descriptive analysis only. Retained ticket row order
+and kept canonical raw data unchanged. No classifier was trained.
+
+Environment: Python 3.11.9; pandas 3.1.1; scikit-learn 1.9.1; NLTK 3.10.4
+
+#### Matrix comparison
+
+Used word unigrams and a module-level callable analyzer that preserves the
+supplied C1 tokens without additional tokenization. Counted actual nonzero
+cells without converting sparse matrices to dense arrays.
+
+| representation | shape      | rows | columns | vocabulary_size | nonzero_cells | zero_percentage |
+| -------------- | ---------- | ---- | ------- | --------------- | ------------- | --------------- |
+| BOW            | (900, 174) | 900  | 174     | 174             | 6288          | 95.984674       |
+| TFIDF          | (900, 174) | 900  | 174     | 174             | 6288          | 95.984674       |
+
+Calculated zero percentage as 100 * (1 - nonzero_cells / (rows * columns)).
+Defined zero percentage as 0.0 for zero-size shapes. The paired notebook graph
+shows vocabulary size and sparsity; these values do not measure routing quality.
+
+#### Manual TF-IDF arithmetic
+
+Selected ticket **T0545** at zero-based corpus index **0**:
+I was promised a refund but nothing has come back to my account, very disappointed!!!
+
+Preprocessed tokens: promis refund come account disappoint
+
+For the exact preprocessed term **refund**:
+
+- Term count = 1; total document tokens = 5.
+- Corpus documents N = 900; documents containing the term df = 129.
+- TF = 1 / 5 = 0.2000000000.
+- IDF = ln(900 / 129) = 1.9425823590.
+- TF-IDF = (1 / 5) * ln(900 / 129) = **0.3885164718**.
+
+Used natural logarithms, with no smoothing, added IDF constant or normalization.
+The result matches tfidf_manual(corpus, doc_index, term) using full precision.
+
+#### Five highest-scoring manual terms
+
+| term       | term_count | document_frequency | tf       | idf      | tfidf    |
+| ---------- | ---------- | ------------------ | -------- | -------- | -------- |
+| come       | 1          | 25                 | 0.200000 | 3.583519 | 0.716704 |
+| promis     | 1          | 54                 | 0.200000 | 2.813411 | 0.562682 |
+| account    | 1          | 66                 | 0.200000 | 2.612740 | 0.522548 |
+| disappoint | 1          | 71                 | 0.200000 | 2.539715 | 0.507943 |
+| refund     | 1          | 129                | 0.200000 | 1.942582 | 0.388516 |
+
+Ranked unique terms by descending manual TF-IDF, then alphabetically for exact
+ties. The notebook pairs this table with a horizontal bar chart.
+
+#### Library distinction and limits
+
+Configured library TF-IDF with raw counts, smooth_idf=True and L2 normalization:
+IDF = ln((1 + N) / (1 + df)) + 1, followed by normalization of each document
+vector. Library weights therefore need not equal the required manual scores.
+BoW contains counts; neither representation uses labels or order identifiers.
+
+Defined empty/absent-term scores, empty-document scores, and an empty-corpus
+score at index zero as zero. Empty documents still count in N. Matched terms
+exactly to supplied tokens; rejected malformed inputs and invalid indices.
+Did not reuse the descriptive full-corpus vocabularies for classifier training.
+C3 class balance and C4-C6 classification work remain outside this C2 task.
+
+<!-- C2-RESULTS:END -->
+
+### Historical preparation verification
+
+Verified preparation in the existing Docker `care` image on 11 December 2026.
+Docker Engine was `29.10.1`; the existing image was available without a rebuild.
+No dependency changes or package/model downloads were needed.
+
+| Check                                                                                             | Actual result                                                                                                    | Status  |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------- |
+| `docker compose run --rm care python -m pytest -q tests/test_text_features.py tests/test_text.py` | 74 passed in 3.33 s, including 41 C2 cases and 33 existing C1 cases                                              | PASS    |
+| `docker compose run --rm care python -m pytest -q`                                                | 217 passed in 10.91 s                                                                                            | PASS    |
+| Guarded module import and unfitted-vectorizer construction                                        | Both succeeded with CountVectorizer/TfidfVectorizer fit and fit_transform blocked                                | PASS    |
+| Notebook syntax and execution-state inspection                                                    | Four action cells parsed; exactly one explicit manual fitting call; all execution counts unset and outputs empty | PASS    |
+| Protected-file inspection                                                                         | No tracked changes to raw/processed data, saved models, generator, dependency pins or Docker configuration       | PASS    |
+| Manual matrix fitting, measured vocabulary/sparsity and graph review                              | Reserved for the manual notebook run                                                                             | PENDING |
+
+Used hand-calculated fixtures for the required TF and natural-log IDF formula,
+document rather than occurrence frequency, empty/absent-term cases and stable
+ranking. Checked real-ticket manual scores without vectorizer fitting. Used
+stand-ins for fitting orchestration and sparse-matrix summaries; these checks
+do not establish actual fitted matrix shapes or vocabulary sizes. Blocked real
+vectorizer fitting in every C2 test. Did not execute notebook cells or claim
+that its graphs were rendered. Formatted modified Python and notebook code
+with the existing Black installation and Markdown with Prettier.
+
+These preparation checks preceded the manual notebook run reviewed below.
+
+### Completion review
+
+Reviewed the saved notebook action cells, executed in order as 1–4 with no
+error outputs. The complete block printed by action cell 4 matched the pasted
+report evidence exactly before Markdown formatting. Inspected both saved
+graphs: the vocabulary/sparsity comparison and the five-term manual-score chart
+matched their measured tables.
+
+Verified in Docker, with real vectorizer fitting blocked, that the 900
+preprocessed documents contain 174 distinct tokens and 6,288 unique
+document-token pairs. These read-only counts reproduce the saved **900 × 174**
+matrix shapes and **95.984674%** zero cells for both representations. No
+vectorizer was refitted and no fitted vectorizer was persisted or reloaded;
+this audit checks saved structural evidence, not every library matrix weight.
+
+Independently checked refund arithmetic for T0545: term count 1, document
+length 5, N = 900 and df = 129, giving **0.3885164718**. Confirmed the ordered
+top five terms as come, promis, account, disappoint and refund. Preserved the
+distinction between manual unsmoothed scores and normalized library weights.
+
+**Gate: PASS — C2 BoW and TF-IDF only.**
+
+| Criterion ID | Requirement                                                              | Evidence                                                        | Status | Action needed |
+| ------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------- | ------ | ------------- |
+| C2.1         | Sparse BoW/TF-IDF construction on preprocessed full corpus               | Saved manually executed notebook and matrix table               | PASS   | None          |
+| C2.2         | Actual vocabulary sizes, matrix shapes and zero percentages              | Independent token-presence counts and saved graph/table agree   | PASS   | None          |
+| C2.3         | Exact manual TF-IDF arithmetic, documented representation and zero cases | Hand-calculated and real-ticket non-fitting checks              | PASS   | None          |
+| C2.4         | Real-ticket arithmetic, five top terms and complete report evidence      | Saved four-cell notebook, two inspected graphs and pasted block | PASS   | None          |
+
+### Scope and status
+
+Completed C2 after the manual notebook run and evidence review. No model or
+vectorizer fitting was repeated during verification. Continued to C3 class
+balance only; C4–C6 remain unstarted. No commit or push was performed.
+
+## C3 — Class balance
+
+### Method and verified counts
+
+Added `ticket_class_balance(categories)` in `src/text.py` to count original
+category labels in the six-label order specified by the brief. Rejected
+missing, blank and unknown labels rather than silently dropping them. Kept
+zero-count categories when inspecting subsets and defined zero percentages
+for an empty input. Did not deduplicate, drop, relabel or resample ticket rows.
+
+Verified directly from the canonical CSV in Docker: 900 tickets, with 150 in
+each of six categories. Each category represents 16.666667% of the corpus.
+The corpus is balanced by label; this does not establish classifier quality,
+remove synthetic-template limitations or replace a stratified evaluation split.
+
+### Notebook evidence
+
+<!-- C3-RESULTS:START -->
+
+### C3 notebook results
+
+Counted the original category labels across 900 tickets without
+deduplicating, dropping, relabelling or resampling rows. Retained the six labels
+in the original brief's order.
+
+| category              | count | percentage |
+| --------------------- | ----- | ---------- |
+| late_delivery         | 150   | 16.666667  |
+| wrong_or_missing_item | 150   | 16.666667  |
+| payment_failure       | 150   | 16.666667  |
+| refund_status         | 150   | 16.666667  |
+| food_quality          | 150   | 16.666667  |
+| app_or_account        | 150   | 16.666667  |
+
+Total tickets = 900.
+Calculated each percentage as 100 * category count / total ticket count.
+
+The six categories have equal corpus counts. No class resampling was performed.
+Corpus balance alone does not establish predictive performance or remove
+synthetic-template limitations. Later classifier work must retain the prescribed
+stratified split; no ticket split or classifier fitting occurred in C3.
+The notebook pairs the measured table with a horizontal bar chart.
+
+<!-- C3-RESULTS:END -->
+
+### Historical preparation verification
+
+Ran `docker compose run --rm care python -m pytest -q`: **233 passed in
+13.73 s**, including 16 new C3 cases. Checked stable category order, subset and
+zero-count handling, invalid/missing/unknown labels, exact corpus counts and
+preservation of inputs and raw-file bytes. Existing C2 cases continued to
+forbid real vectorizer fitting and use stand-ins for fitting orchestration.
+
+An inline Docker check parsed all three C3 notebook action cells, confirmed
+unset execution counts and empty outputs, and independently reproduced the
+six 150-ticket counts and 900-ticket total through the reusable helper. Did
+not execute the notebook or render its graph. Protected-file inspection found
+no tracked changes to raw/processed data, saved models, the generator,
+dependencies or Docker configuration. No training or vectorizer fitting was
+performed during this C2 review/C3 preparation.
+
+### Completion review
+
+Reviewed the saved C3 notebook action cells, executed in order as 1–3 with no
+error outputs. The complete block printed by action cell 3 exactly matched the
+pasted evidence before Markdown formatting. Inspected the saved horizontal
+bar chart: all six labels and 150-ticket bars agree with the measured table.
+Read-only Docker checks independently reproduced 900 total tickets and the
+six equal category counts. No notebook cell, model fit or vectorizer fit was
+rerun during this review.
+
+Before the joint C2/C3 commit, ran
+`docker compose run --rm care python -m pytest -q tests/test_text_features.py tests/test_text_balance.py`:
+**57 passed in 2.48 s**. The previously recorded full suite remains
+**233 passed in 13.73 s**; it was not rerun for this documentation-only review.
+
+**Gate: PASS — C3 class balance only.**
+
+| Criterion ID | Requirement                                     | Evidence                                                               | Status | Action needed |
+| ------------ | ----------------------------------------------- | ---------------------------------------------------------------------- | ------ | ------------- |
+| C3.1         | Actual counts for all six original categories   | Docker read-only count and reusable helper: 150 each, 900 total        | PASS   | None          |
+| C3.2         | Complete class-balance table in the report      | Measured category/count/percentage table above                         | PASS   | None          |
+| C3.3         | Runnable notebook and matching comparison graph | Three saved executed action cells, inspected graph and matching report | PASS   | None          |
+
+Completed C3 numerical evidence, manual notebook execution and graph review.
+C2 and C3 are ready for the requested joint local commit. C4 preparation is
+the next authorized step; its vectorizer and model fitting remain manual.
+No push was performed.
