@@ -833,5 +833,220 @@ in 14.58 s**; no full-suite rerun is implied by this saved-evidence review.
 | C5.6         | Required weights and reproducible reload                            | Canonical PT/JSON load on CPU; notebook reload difference zero; hashes unchanged | PASS   | None          |
 
 Completed C5 manual-run evidence, saved weights/metadata and non-training review.
-Prepared C5 for the requested local commit. C6 comparison/error analysis/routing
-is the next authorized sub-part; Parts D–F remain unstarted. No push was performed.
+Committed C5 as `0eb4ec2`
+(`feat(part-c): complete C5 cached embeddings and PyTorch classifier`). Prepared
+C6 separately after that commit; Parts D–F remain unstarted. No push was performed.
+
+## C6 — Compare, analyse and route
+
+### Preparation and selection contract
+
+Prepared reusable comparison, error-selection, persistence and inference logic
+in `src/ticket_routing.py`, with the required `classify_ticket(text)` entrypoint
+in `src/text.py`. The entrypoint delegates lazily to avoid a circular dependency
+with shared preprocessing/MLP helpers. Prepared the four-action-cell notebook
+`notebooks/16_part_c6_comparison_and_routing.ipynb`; no training, tuning or
+download call is included.
+
+Re-evaluate both trusted saved models on the exact C4 holdout, using the recorded
+MiniLM revision and existing cache. Build one table containing macro-F1 and all
+six per-class F1 scores, with a matching grouped graph. Select the higher test
+macro-F1; an exact tie prefers TF-IDF because it has no embedding dependency.
+This test-based choice is the original brief's explicit exception and can make
+the winning score optimistic. It is not fresh generalization evidence and does
+not authorize changing model settings from test results.
+
+Select actual wrong predictions in saved holdout order, taking the better
+classifier first and then distinct ticket IDs from the other model. Refuse to
+invent errors if fewer than the requested count exist. Prepared five descriptive
+cause annotations in the notebook for T0514, T0646, T0091 and T0756 from MLP,
+followed by T0596 from TF-IDF. These notes describe competing primary/secondary
+complaints and vocabulary overlap; they are separate from inference logic and
+must be reviewed alongside the original texts.
+
+### Routing and explicit export
+
+Notebook action cell 3 previews the prescribed late-delivery message using the
+selected saved model's general scoring path. TF-IDF maps predict_proba columns
+through its fitted classes; the MLP uses lightly cleaned text, the pinned cached
+encoder, eval/no-grad and softmax with the stored class order. Return a Python
+category string and finite float confidence in [0, 1]. Confidence is a selected
+class probability, not calibrated certainty. Reject blank/noise-only and
+non-string inputs before loading routing artifacts.
+
+After reviewing evidence, set **`SAVE_ROUTING=True` in action cell 4** to create
+`models/ticket_routing.json`. Store the classifier choice, fixed class order,
+measured test scores, source fingerprint and dependency hashes for both saved
+models and the split contract. Refuse existing files and reject changed
+dependencies on load. Normalize CRLF/LF in text-file fingerprints for portable
+Git checkouts; hash binary weights byte-for-byte. Cache loaded choice/model
+objects in-process. After an intentional artifact replacement, restart Python
+or call `clear_ticket_routing_cache()` before reviewing a new choice.
+
+The public `src.text.classify_ticket(text)` reads the persisted choice. It has
+no hard-coded ticket/phrase results and never fits a model or downloads an
+encoder. Until explicit export, the canonical choice file is absent and normal
+public calls report that C6 export is required. A saved-model preview supports
+review before the explicit local export.
+
+### C6 notebook results
+
+<!-- C6-RESULTS:START -->
+
+Compared both saved classifiers on the same 180 held-out ticket IDs, without
+training, tuning or changing model settings. TFIDF denotes the C4 TF-IDF/logistic
+pipeline; MLP denotes the C5 MiniLM/PyTorch network with the recorded encoder
+revision and lightly cleaned unstemmed inputs.
+
+#### Macro-F1 and all per-class F1 values
+
+| classifier | macro_f1 | late_delivery | wrong_or_missing_item | payment_failure | refund_status | food_quality | app_or_account |
+| ---------- | -------- | ------------- | --------------------- | --------------- | ------------- | ------------ | -------------- |
+| tfidf      | 0.949853 | 0.966667      | 0.950820              | 0.967742        | 0.931034      | 0.947368     | 0.935484       |
+| mlp        | 0.977866 | 0.983051      | 1.000000              | 0.983607        | 0.966667      | 0.983051     | 0.950820       |
+
+The notebook pairs this measured table with a grouped F1 graph.
+
+#### Five distinct wrong test tickets and likely causes
+
+Selected the better classifier's errors first, then distinct errors from the
+other classifier in saved holdout order. Actual wrong-prediction counts:
+TFIDF = 9; MLP = 4.
+
+| classifier | ticket_id | ticket_text                                                                                                                                                  | true_category  | predicted_category    | likely_cause                                                                                                                                 |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| mlp        | T0514     | cancelled my order last week and the money has not returned, also the app crashes every time I open the cart, thanks order #ORD000755 @support #worstservice | refund_status  | app_or_account        | The secondary app-crash/cart complaint plausibly distracts from the primary cancelled-order refund-status complaint.                         |
+| mlp        | T0646     | The food was cold and tasted stale when it arrived, also i was promised a refund but nothing has come back to my account, this is urgent!!!                  | food_quality   | refund_status         | Two valid intents compete: cold/stale food is the primary label, while the secondary promised-refund/account wording suggests refund status. |
+| mlp        | T0091     | the delivery partner is taking forever and the tracker is stuck, also the promo code field does not load and the screen goes blank                           | late_delivery  | app_or_account        | Tracker-stuck wording overlaps app-failure language, and the secondary promo-code/blank-screen complaint reinforces the app/account route.   |
+| mlp        | T0756     | unable to update my delivery address in the application, also the wallet payment did not go through yet money is gone order #ORD001761                       | app_or_account | payment_failure       | The secondary wallet-payment/money-gone complaint plausibly dominates the primary delivery-address update failure.                           |
+| tfidf      | T0596     | Cancelled my order last week and the money has not returned, also they packed the wrong item and forgot the extra side, this is urgent!!!                    | refund_status  | wrong_or_missing_item | Concrete wrong-item/missing-side wording in the secondary complaint may outweigh the primary cancelled-order refund-status wording.          |
+
+These are descriptive hypotheses about ambiguity, secondary complaints and
+vocabulary overlap, not proven causal explanations. No error example was
+hard-coded into inference and no settings were changed using these tickets.
+
+#### Routing choice and acceptance example
+
+Selected MiniLM + MLP for its higher measured held-out macro-F1, accepting the cached CPU encoder dependency.
+Saved classifier identifier: **mlp**.
+
+Selected on the test set as explicitly required by C6; this selection can make
+the reported winning score optimistic and is not a fresh generalization estimate.
+Confidence is the selected class's predict_proba/softmax value and is not a
+calibrated guarantee.
+
+Prescribed input: my order has not arrived and it is late
+Saved-model preview: **late_delivery**, confidence **0.9999876022**.
+
+During gate verification, exported `models/ticket_routing.json` and checked the
+canonical public entrypoint: **late_delivery**, confidence **0.9999876022**.
+The saved notebook output predates this export and retains its original pending
+message; completed the artifact export separately without rerunning its cells.
+
+Routing metadata binds both model artifacts and the saved split contract.
+Text-file fingerprints normalize CRLF/LF for portable checkouts; binary weights
+are hashed byte-for-byte. Choices/models are cached in-process. After an
+intentional artifact replacement, restart Python or clear the routing cache and
+explicitly review/export a new choice; stale dependencies are rejected on load.
+No policy retrieval, agent or API implementation was included in C6.
+
+<!-- C6-RESULTS:END -->
+
+### Preparation verification (before the manual notebook run)
+
+Ran `docker compose run --rm care python -m pytest -q tests/test_ticket_routing.py`:
+**24 passed in 4.38 s** after correcting fixture cleanup ordering. The first
+run passed all 24 test bodies but had five teardown errors because mocked cache
+functions had not yet been restored. Fixed the fixture to restore mocks before
+clearing caches; no assertion, production logic or test was removed/weakened.
+The final full run, `docker compose run --rm care python -m pytest -q`, passed
+**314 tests in 14.22 s** without real training or downloads.
+
+Verified paired holdout alignment, all seven F1 columns, score validation,
+highest-macro/tie selection, distinct-error ordering/shortage rejection,
+persistence and normalized text fingerprints, changed-artifact rejection,
+confidence class ordering/ranges, eval/no-grad inference, cache reuse and the
+required src.text entrypoint delegation. Used stand-ins for unit inference.
+
+Separately ran the real saved-model comparison in strictly offline Docker with
+the populated native cache. Reproduced TF-IDF macro-F1 **0.9498525081767798** and
+MLP macro-F1 **0.9778657651816863** on the same 180 IDs. Selected four actual MLP
+errors (T0514, T0646, T0091, T0756), followed by distinct TF-IDF error T0596.
+Verified general saved-model inference for the prescribed message returned
+**late_delivery**, confidence **0.9999876022338867**. A temporary copied real-model
+bundle with persisted routing metadata exercised the public entrypoint and
+returned the same tuple; no canonical routing file was created during this check.
+
+An inline guarded Docker check confirmed all four C6 notebook action cells
+parse with unset execution counts and empty outputs, contain no fitting or
+backward call, and leave routing export disabled. Did not execute notebook
+cells or render C6 graphs. Committed data, C4/C5/risk models, generator,
+dependencies and Docker configuration remained unchanged. Formatted modified
+Python/notebook code with Black and Markdown with Prettier.
+
+### C6 completion review
+
+Reviewed the saved executed notebook, its printed comparison/error evidence and
+its grouped F1 graph. Reproduced both models' full test metrics and the five
+selected errors from trusted artifacts, using only cached encoder inference.
+Preserved the notebook's measured outputs and execution history. Its export
+switch remained disabled, so completed the non-training routing metadata export
+during gate verification. The canonical public function then returned the
+required late-delivery result. No model weights, raw data, generator or saved
+split changed.
+
+**Gate: PASS — C6 comparison, error analysis and persisted routing.**
+
+## Part C completion gate
+
+**Gate: PASS — Part C. ML audit: PASS — C1–C6.**
+
+| Criterion ID | Required evidence                                                                 | Observed evidence                                                                                                    | Status |
+| ------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ |
+| C1.1         | Ordered regex cleaning and preprocessing for all 900 tickets                      | Lowercase, noise/order removal, punctuation/digits, tokens, stop words and Porter stemming; all rows validated       | PASS   |
+| C1.2         | Five original/cleaned pairs and three stemming/lemma contrasts with rationale     | Recorded C1 examples and corpus contrasts reproduced; care-routing justification retained                            | PASS   |
+| C2.1         | BoW/TF-IDF vocabulary, shapes and zero percentages                                | Both descriptive matrices: 900 × 174, 6,288 nonzeros, 95.984674% zeros; notebook graphs retained                     | PASS   |
+| C2.2         | Manual unsmoothed TF-IDF arithmetic and five highest terms                        | T0545 refund: (1/5) × ln(900/129) = 0.3885164718; top-five evidence reproduced                                       | PASS   |
+| C3.1         | Count all six categories                                                          | 150 per category, 900 total; table and graph retained                                                                | PASS   |
+| C4.1         | Stratified 80/20 seed-42 split and train-only TF-IDF                              | Exact saved 720/180 IDs, disjoint membership, 120/30 per category; fitted vocabulary/IDF match training rows         | PASS   |
+| C4.2         | Per-class precision/recall/F1, macro-F1 ≥0.85 and full 6 × 6 confusion table      | Recomputed all metrics and matrix; macro-F1 0.9498525082, nine errors                                                | PASS   |
+| C4.3         | Saved fitted pipeline                                                             | Loaded `models/ticket_tfidf_v1.pkl` without fitting; training provenance verified                                    | PASS   |
+| C5.1         | Lightly cleaned, unstemmed MiniLM inputs and 384 columns on the same split        | Offline pinned cached encoder reproduced 900 × 384; saved memberships match C4                                       | PASS   |
+| C5.2         | Two Linear layers/ReLU, raw-logit CE/integer labels, optimizer/LR, regularization | 384 → 128 → 6, ReLU, dropout 0.2, CrossEntropyLoss, integer labels, Adam LR 0.001; source/config verified            | PASS   |
+| C5.3         | ≥100 epochs, prescribed five-step loop, losses every 10 epochs                    | Recorded 100 epochs and ten loss points; source loop order and saved notebook/metadata agree                         | PASS   |
+| C5.4         | Eval mode, complete metrics/confusion, loss and overfit discussion                | Eval/no-grad inference reproduced macro-F1 0.9778657652, four errors, train-F1 1.0; discussion and graph retained    | PASS   |
+| C5.5         | Saved network weights and reload                                                  | Loaded `models/ticket_mlp_v1.pt` with companion provenance JSON; saved reload difference zero                        | PASS   |
+| C6.1         | One comparison table with macro/all per-class F1 and graph                        | Paired 180-ticket evaluation reproduced seven F1 columns; inspected executed notebook graph                          | PASS   |
+| C6.2         | Five distinct actual errors, better classifier first, each with cause             | Four MLP errors plus TF-IDF T0596; original texts, true/predicted labels and ambiguity/overlap explanations verified | PASS   |
+| C6.3         | Justified persisted routing choice and class order                                | Higher test macro-F1 selects MLP; `models/ticket_routing.json` binds source/split/model hashes and class order       | PASS   |
+| C6.4         | Public classify_ticket tuple and prescribed late-delivery example                 | Canonical `src.text.classify_ticket` returned (late_delivery, 0.9999876022338867) from actual saved model scores     | PASS   |
+
+### Executed verification and limits
+
+Ran the complete existing suite in Docker:
+`docker compose run --rm care python -m pytest -q`.
+**314 passed in 19.09 s.**
+
+Ran a guarded prediction-only gate audit in Docker with `PYTHONPATH=/app`,
+`HF_HOME=/app/.cache/huggingface`, `HF_HUB_OFFLINE=1` and
+`TRANSFORMERS_OFFLINE=1`. Guarded vectorizer/model fitting, backward passes and
+optimizer updates against execution. Independently checked cleaning, descriptive
+vocabulary/nonzero counts, manual TF-IDF, split provenance, training-only
+vocabulary/IDF, both models' metric arithmetic, exact error rows, encoder shape,
+artifact reloads and canonical routing. The temporary audit aid remained in
+ignored `.cache/`; reusable functions, notebooks and formal tests provide the
+tracked reproduction route. All six saved notebooks have executed action cells
+and no recorded execution errors. Inspected the C6 comparison graph.
+
+Reproduced saved-model evaluation without fitting, training, CV, tuning or model
+downloads. Checked the recorded C2 fitted-matrix and C5 training-loss evidence
+against saved outputs/metadata; did not recreate those fits or training traces.
+Preserved canonical raw files, the generator, split and existing model hashes.
+The new routing JSON is the only added canonical artifact during this audit.
+
+The data is synthetic and repetitive templates can inflate held-out scores.
+The required C6 test-based model selection makes the winning score optimistic;
+it is not a fresh generalization estimate. Confidence remains uncalibrated,
+secondary complaints can confuse routing, and selected inference requires the
+cached pinned MiniLM encoder. No production routing or policy answers are
+claimed. Part D remains pending separate authorization. No push was performed.

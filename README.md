@@ -10,14 +10,12 @@ All assignment data is synthetic. This educational project uses no real Swiggy
 customer data and implies no affiliation with Swiggy. Execution will be local,
 free, and CPU-compatible, using the required deterministic mock LLM.
 
-Current scope: **C1–C5 complete; C6 preparation is next.** The Part B gate passed.
-C2 saved matrices, arithmetic and graphs passed review. C3 category counts,
-saved notebook and graph passed review. C2/C3 are jointly committed as `eee25aa`.
-C4 saved-model evaluation reproduced macro-F1 **0.9498525082**, its full confusion
-table and training-only vocabulary/IDF. The fitted pipeline and fixed split
-contract are saved and committed as `b399912`. C5 saved weights, cached encoder,
-metrics and graphs passed review: test macro-F1 **0.9778657652**. C6 is next;
-Parts D–F have not started.
+Current scope: **Part C complete — gate PASS.** The Part B gate also passed.
+Verified C1–C6 evidence, both saved classifiers and the persisted MLP routing
+choice. Test macro-F1 is **0.949853** for TF-IDF/logistic regression and
+**0.977866** for MiniLM/MLP on the same 180 tickets. The selected public
+`src.text.classify_ticket(text)` returns a category and confidence from saved
+artifacts. Verification performed no fitting or training. Parts D–F have not started.
 
 Initialization, Part A and B1–B4 are verified; B4/graph work is
 committed as `5e3140f`. Completed B4 training, CV, graphs and artifact export.
@@ -337,6 +335,22 @@ and artifacts were reviewed after the manual run: **macro-F1 0.9778657652**,
 four test errors, 900 × 384 embeddings and ten recorded loss points. C5 passes;
 C6 comparison/routing is a separate next step.
 
+### C6: saved-model comparison, errors and routing
+
+Prepared `notebooks/16_part_c6_comparison_and_routing.ipynb` with four action
+cells and no fitting/downloads. Compare both models on the same 180 test IDs,
+review the graph and five distinct wrong tickets with likely causes, then
+preview the prescribed late-delivery message through the selected model.
+Selection uses highest test macro-F1 as the brief's explicit exception; exact
+ties prefer TF-IDF. Confidence is a model probability, not calibrated certainty.
+
+After review, **set `SAVE_ROUTING=True` in cell 4** to save
+`models/ticket_routing.json`, check `src.text.classify_ticket(text)` and print
+the complete report block. Paste it between `C6-RESULTS:START` and
+`C6-RESULTS:END` in `docs/text_report.md`, then save the notebook for the Part C
+gate review. Existing choices are protected from replacement; policy retrieval
+remains outside this C6 task.
+
 ## Setup
 
 Use Docker Desktop with the WSL 2 backend and Linux containers on Windows. Installed these prerequisites manually. Start Docker Desktop before using the
@@ -597,3 +611,37 @@ Document implementation choices, experiments and results using concise action
 statements, such as “Removed stop words.” Rephrase sentences where omitting the
 subject would make the meaning unclear. Apply the same style to reports,
 notebook explanations, printed report text, docstrings and comments.
+
+## Part C workflow
+
+Built a ticket router: a complaint enters and one of six care categories comes
+out, together with the selected model's confidence. C1–C3 prepare and describe
+the data; C4 and C5 build two alternative classifiers; C6 compares them and
+selects the routing path.
+
+```mermaid
+flowchart TD
+    A["900 labelled tickets"] --> B["C1: Clean text<br/>Stemmed and lightly cleaned forms"]
+    B --> C["C2: Describe all 900 tickets<br/>BoW, TF-IDF and manual arithmetic"]
+    A --> D["C3: Check class balance<br/>150 tickets in each category"]
+    B --> S["One fixed stratified split<br/>720 training / 180 test tickets"]
+    D -. "Preserve class proportions" .-> S
+    S --> L["C4: Stemmed text → fresh TF-IDF<br/>Train logistic regression on 720"]
+    S --> M["C5: Lightly cleaned text → frozen MiniLM<br/>Train a small MLP on 720"]
+    L --> V["C6: Compare on the same 180 test tickets<br/>Inspect five distinct mistakes"]
+    M --> V
+    V --> R["Select MLP and save routing choice"]
+    R --> N["New ticket → category and confidence"]
+```
+
+The C2 all-ticket matrices are descriptive evidence. C4 fits a fresh vectorizer
+on training tickets only, preventing test vocabulary/IDF leakage. C4 and C5
+are alternatives, rather than successive stages of one model. C5 keeps the
+pretrained MiniLM encoder frozen and trains only the small 384 → 128 → 6
+network. C6 selects MLP by the required held-out comparison: four errors versus
+nine for TF-IDF. Reviewed those four errors plus one distinct TF-IDF error.
+
+The final inference path is: lightly clean a new message → cached MiniLM
+384-dimensional embedding → saved MLP → category and softmax confidence.
+Confidence is not a calibrated guarantee. Full evidence and limitations are in
+[the text report](docs/text_report.md#part-c-completion-gate).

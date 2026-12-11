@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "classifier": "mlp",
+  "label_order": [
+    "late_delivery",
+    "wrong_or_missing_item",
+    "payment_failure",
+    "refund_status",
+    "food_quality",
+    "app_or_account"
+  ],
+  "selection_basis": "highest held-out macro-F1; exact tie prefers tfidf",
+  "test_scores": {
+    "tfidf": 0.9498525081767798,
+    "mlp": 0.9778657651816863
+  },
+  "source_table_sha256": "c578110d58197a5896f341f51ca96db03556d209ff19463a4026de09ab8e4bfb",
+  "artifact_sha256": {
+    "models/ticket_tfidf_v1.pkl": "bfb718f01292d0745e1db30c6f428770518169ceabedb2f6e54fe1e333fa5879",
+    "models/ticket_mlp_v1.pt": "65130f8919989dd22e4be27ea2ff7376303ab233156ea60891177f12e7321844",
+    "models/ticket_mlp_v1.json": "a79961ac21cbca0e2cc0f76938e077ba544f8a13331f5f2db4a4543be022581c",
+    "data/processed/ticket_split.csv": "f02e2de6cd867ae02d5cfcd9bfd2b6f4348268c5aa037affb4de0d8089438faa",
+    "data/processed/ticket_split_metadata.json": "4efe2486980a443cbe03498896368a7cf37093c9d59176fa08d4bb271d73be4f"
+  },
+  "confidence": "selected class probability, not calibrated certainty"
+}

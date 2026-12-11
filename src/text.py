@@ -531,3 +531,11 @@ def load_ticket_classifier(root: str | Path = PROJECT_ROOT) -> Pipeline:
     model = joblib.load(_ticket_artifact_paths(root)["model"])
     _validate_ticket_pipeline(model)
     return model
+
+
+def classify_ticket(text: str) -> tuple[str, float]:
+    """Return the persisted router's category and uncalibrated class probability."""
+    # Lazy import avoids a cycle with shared text preprocessing/model helpers.
+    from src.ticket_routing import route_ticket
+
+    return route_ticket(text)
