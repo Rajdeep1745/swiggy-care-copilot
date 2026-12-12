@@ -1,8 +1,8 @@
 # Policy retrieval and grounded answers report
 
-**Part D status: In progress — D1–D4 complete; D5–D7 pending.**
+**Part D status: In progress — D1–D5 complete; D6–D7 pending.**
 
-Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval and D4 retrieval experiments. Recorded the measured tables, notebook evidence and non-training verification below. D5–D7 and the full Part D gate remain pending.
+Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval, D4 retrieval experiments and D5 grounded prompt/mock behaviour. Recorded the measured tables, notebook evidence and non-training verification below. D6–D7 and the full Part D gate remain pending.
 
 D1 notebook: [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb).
 
@@ -446,12 +446,152 @@ original bytes, execution counts, outputs and metadata. No training, download,
 notebook action-cell execution, source edit or canonical artifact replacement
 occurred during the audit.
 
-**Next sub-part: D5 — grounded prompt and deterministic mock.** Run its four
-action cells and inspect the five prompt sections, worked examples, repeated
-answers and word counts. No export switch is needed for D5. Paste the final
-report block into the D5 slot. The public `answer(query)` threshold remains a
-D6 calibration task; D5 supplies context directly for its demonstrations.
+**D4 commit:** `bf9463c`. D5 completion evidence is recorded below.
+
+## D5 — Grounded prompt and deterministic mock
+
+### Preparation and method
+
+Prepared `build_prompt`, `mock_llm` and the public answer entrypoint in
+[`src/llm.py`](../src/llm.py), with the static template in
+[`prompts/system_prompt.md`](../prompts/system_prompt.md).
+
+Verified the five labelled sections: Goal, Context, Constraint, Format and Example. Retained grounded and refusal examples, JSON-escaped source-tagged context and the under-80-word answer contract. Checked repeatability, first-chunk-only extraction, exact insufficient-context refusal and `[MEMORY]` support. Example citations and history alone do not become evidence.
+
+Recorded actual demonstration answers and all twelve policy word counts below. Preserved complete policy bodies and retained the word-count graph in the executed notebook. The public `answer(query)` route requires D6's measured threshold; D5 supplies context directly without inventing a cutoff.
+
+Required refusal: `No policy found for this question.`
+
+### Notebook results
+
+<!-- BEGIN D5 -->
+
+Saved the static five-section prompt in `prompts/system_prompt.md`: Goal, Context, Constraint, Format and Example. It includes grounded and insufficient-context worked examples. JSON-escaped queries, history and each tagged chunk so embedded newlines cannot forge section boundaries. History alone is not evidence; grounded memory uses a first [MEMORY] chunk.
+
+The deterministic mock parses only the framed Context and its explicit sufficiency marker. It copies the first chunk, removes only a policy heading, normalizes whitespace and ends with that source tag. It does not use examples, later chunks or a network service. All twelve complete policy bodies fit under 80 words. Long future memory chunks are limited at complete-sentence boundaries or refused if no sentence fits.
+
+| case             | answer                                                                                                                                                                                                                             | words |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| policy           | If money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference. [P05] | 37    |
+| first chunk only | If money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference. [P05] | 37    |
+| insufficient     | No policy found for this question.                                                                                                                                                                                                 | 6     |
+| empty context    | No policy found for this question.                                                                                                                                                                                                 | 6     |
+| memory           | My name is Asha. [MEMORY]                                                                                                                                                                                                          | 5     |
+
+| policy | words |
+| ------ | ----- |
+| P01    | 50    |
+| P02    | 45    |
+| P03    | 33    |
+| P04    | 39    |
+| P05    | 37    |
+| P06    | 31    |
+| P07    | 43    |
+| P08    | 27    |
+| P09    | 34    |
+| P10    | 34    |
+| P11    | 32    |
+| P12    | 37    |
+
+Verified repeated outputs. The public answer function retrieves context and applies one saved score threshold; it requires D6 calibration rather than silently choosing an unmeasured default. This mock extracts grounded text; it does not perform open-ended reasoning or guarantee that retrieval selected the applicable policy.
+<!-- END D5 -->
+
+### Interpretation of the demonstrations
+
+Built a structured prompt containing the question, explicitly tagged context,
+constraints, output format and two examples. The mock is a deterministic Python
+extractor: it copies the first supplied context chunk, removes a policy heading,
+normalizes whitespace and appends that chunk's source tag.
+
+The policy and first-chunk-only demonstrations both returned the same complete
+**37-word P05 answer**. Adding the second P02 chunk did not change it. The
+insufficient and empty-context demonstrations both returned exactly
+`No policy found for this question.` The memory demonstration returned
+`My name is Asha. [MEMORY]`, checking the source-tag contract needed by later
+memory integration without claiming that Part E's memory engine has run.
+
+All twelve complete policy answers use **27–50 words including their citation**.
+The copied conditions remain intact, including P01's compensation boundaries
+and P05's reversal/contact-care conditions. JSON-escaped data and fixed prompt
+boundaries keep query/history text from creating new Context sections, while
+example citations remain outside retrieved evidence.
+
+These demonstrations explicitly provide the context-sufficiency marker.
+Automatic acceptance or refusal based on a measured retrieval-score threshold
+remains D6 work. A correctly copied citation identifies the supplied source;
+it does not establish that retrieval chose the applicable policy. D4's observed
+ranking failures therefore remain relevant to the later answer evaluation.
+
+### Completion review
+
+**Gate: PASS — D5 prompt/mock contract and answer-entrypoint preparation.**
+End-to-end score-based sufficiency and refusal evaluation remain pending D6.
+
+| Criterion ID | Requirement                                                | Verified evidence                                                                                                           | Status | Action needed                  |
+| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------ |
+| D5.1         | Persist five prompt sections and two worked examples       | Goal, Context, Constraint, Format, Example; grounded and refusal examples in the static template                            | PASS   | None                           |
+| D5.2         | Source-tagged, unambiguous context framing                 | JSON-escaped queries/history/chunks; P01–P12 and MEMORY validation; forged headings remain data                             | PASS   | None                           |
+| D5.3         | Deterministic first-chunk-only mock and exact refusal      | All five saved demonstrations reproduced; later chunks, history-only input and examples cannot replace first-chunk evidence | PASS   | None                           |
+| D5.4         | Answers under 80 words without losing canonical conditions | All twelve complete policy bodies reproduced with citations; minimum 27 words, maximum 50; graph inspected                  | PASS   | None                           |
+| D5.5         | Prepare the answer route without an invented score cutoff  | Explicit missing-D6-calibration error; saved threshold binds to the complete store fingerprint; no D6 import dependency     | PASS   | Run measured calibration in D6 |
+| D5.6         | Saved notebook evidence and focused verification           | Four executed action cells, no saved errors; pasted tables match; 45 D1–D5 tests and 3 stand-in compatibility tests passed  | PASS   | None                           |
+
+Ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py tests/test_policy_prompt.py`:
+**45 passed in 4.42 s**, including twelve D5 checks after the standalone-loader
+regression was added. Also ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_refusal.py`:
+**3 passed in 3.60 s**, using stand-ins to check compatibility only. That run
+does not constitute a D6 calibration experiment or completion review.
+
+Ran the direct, read-only evidence audit:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d5_completion.py
+```
+
+The temporary audit aid is ignored. Reusable verification remains in
+`tests/test_policy_prompt.py`, the executed D5 notebook and the public functions.
+Matched every demonstration answer, word count and policy-length row to the
+pasted report and saved notebook output. Verified all five prompt sections,
+two worked examples, repeated outputs, policy/memory citations, exact refusals,
+first-chunk isolation and original complete policy bodies. Inspected the saved
+word-count graph.
+
+An isolated export of the staged files, containing neither `src/rag_refusal.py`
+nor a threshold artifact, also passed **45 tests in 3.15 s**. This verifies
+that the D5 commit works independently of the locally prepared D6 files.
+
+### Standalone dependency correction
+
+During review, found that the threshold loader imported the complete-store
+checksum helper from the future D6 module. Moved that unchanged helper to
+`src/rag.py`, then reused it from `src/llm.py` and the locally prepared D6 code.
+The public helper remains importable from the D6 module through its shared
+import; the hashing algorithm and stored vectors are unchanged. The complete
+store fingerprint reproduced as `c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e20e8da57ea15329aa`.
+
+Added a focused regression with the D6 import explicitly blocked. Checked both
+the loader and public answer entrypoint's clear missing-calibration error,
+temporary fixture loading, and stale-fingerprint rejection. The temporary
+fixture cutoff is test data, not an experimental MIN_SCORE. Actual measured
+calibration and the canonical threshold artifact remain absent until D6.
+
+During the evidence audit, blocked embedding, retrieval and network calls and
+the D6 module import. All direct prompt/mock checks still passed. Preserved
+every data/model/generator hash, static prompt bytes and the D5 notebook's
+original bytes, execution counts, outputs and metadata. No fitting, training,
+download, notebook action-cell execution or canonical artifact replacement
+occurred during verification. The helper correction did not change any saved
+demonstration answer.
+
+**Next sub-part: D6 — refusal calibration.** Run its four action cells, inspect
+all fifteen scores and answer outcomes, and set `EXPORT_THRESHOLD = True` in
+action 3 to save `data/processed/policy_store/refusal_threshold.json`. Paste the
+final report block into the D6 slot. Selection of the single threshold, actual
+unrelated-query refusals and in-scope false-refusal counts remain pending that
+run and review.
 
 ## Part D completion gate
 
-**Gate: Pending.** D1–D4 passed their completion reviews. Grounded prompts and mock answers, refusal evaluation and the retrieval-versus-training discussion remain pending their own reviews.
+**Gate: Pending.** D1–D5 passed their scoped completion reviews. Measured refusal calibration, the end-to-end answer evaluation and the retrieval-versus-training discussion remain pending.

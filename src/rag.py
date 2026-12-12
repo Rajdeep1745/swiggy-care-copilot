@@ -24,6 +24,12 @@ def source_checksum(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def store_checksum(store: dict[str, Any]) -> str:
+    """Fingerprint the complete store for saved answer-threshold validation."""
+    serialized = json.dumps(store, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
 def build_store(
     chunks: list[dict[str, Any]], source: str, *, revision: str | None = None
 ) -> dict[str, Any]:
