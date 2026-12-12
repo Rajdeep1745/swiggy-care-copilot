@@ -1,8 +1,8 @@
 # Policy retrieval and grounded answers report
 
-**Part D status: In progress — D1–D2 complete; D3–D7 pending.**
+**Part D status: In progress — D1–D3 complete; D4–D7 pending.**
 
-Completed and reviewed D1 policy chunking and D2 embeddings/manual cosine. Recorded the measured tables, notebook evidence and non-training verification below. D3–D7 and the full Part D gate remain pending.
+Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine and D3 policy-store persistence/retrieval. Recorded the measured tables, notebook evidence and non-training verification below. D4–D7 and the full Part D gate remain pending.
 
 D1 notebook: [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb).
 
@@ -205,10 +205,94 @@ data/model/generator hash and the D2 notebook's original bytes, outputs,
 execution counts and metadata. No training, download, notebook action-cell
 execution or policy-store export occurred during verification.
 
-**Next sub-part: D3 — plain-file store and retrieval.** Run its four action cells
-in order. Set `EXPORT_STORE = True` in action 2 to save the canonical section
-store before finishing D3. D3 completion and retrieval results remain pending the notebook run and review.
+**D2 commit:** `0c9dfaa`. D3 completion evidence is recorded below.
+
+## D3 — Plain-file store and retrieval
+
+### Preparation and method
+
+Prepared store validation, JSON persistence and exhaustive retrieval in
+[`src/rag.py`](../src/rag.py). The intended section-store path is
+`data/processed/policy_store/sections.json`. Each entry retains its ID, original
+text, source offsets and vector; metadata records the encoder revision,
+dimension and source checksum.
+
+Exported the section store explicitly in the D3 notebook and verified its JSON round trip. Recorded the demonstration query's actual top-three IDs, texts and scores below. Retained the result table and graph in the executed notebook. Retrieval scores all chunks using the same pinned encoder and manual cosine, sorts by descending score and breaks exact ties by ascending chunk ID.
+
+### Notebook results
+
+<!-- BEGIN D3 -->
+
+Persisted the twelve complete section chunks in `data/processed/policy_store/sections.json`. Each entry contains its ID, original text, source offsets and 384-vector. The metadata records revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` and source SHA-256 `263ecec27cb7bd22d93c26fba737dac04c95a214fea5acc87fb9fcc54029dc5e`.
+
+Reloaded the same JSON data, with maximum vector difference 0. Retrieval scores every chunk manually and sorts by descending cosine, breaking exact ties by ascending ID. Retrieval rejects empty queries and nonpositive/noninteger k, and returns all available chunks when k exceeds the store size.
+
+Example query: When does an approved card refund arrive?
+
+| id  | score               | text                                                                                                                                                                                                                                                                                                            |
+| --- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P02 | 0.6322176545453468  | ## P02 - Refund Timelines Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed.                            |
+| P01 | 0.36718444473460715 | ## P01 - Late Delivery Compensation When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. |
+| P05 | 0.3540636731395969  | ## P05 - Failed Payments with Amount Deducted If money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.                                      |
+
+<!-- END D3 -->
+
+### Completion review
+
+**Gate: PASS — D3.**
+
+| Criterion ID | Requirement                                                       | Verified evidence                                                                                                         | Status | Action needed |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
+| D3.1         | Persist every section ID, original text and vector as plain files | `data/processed/policy_store/sections.json`: P01–P12, source offsets and a finite nonzero 12 × 384 matrix                 | PASS   | None          |
+| D3.2         | Record source and encoder provenance; verify round trip           | Source checksum and Part C revision matched; exact JSON reload; maximum vector difference 0                               | PASS   | None          |
+| D3.3         | Same-model query embedding and exhaustive manual scoring          | All twelve scores checked; top-three IDs P02 → P01 → P05 reproduced; manual-versus-sklearn maximum 1.3877787807814457e-16 | PASS   | None          |
+| D3.4         | Descending order, stable ties and clear input behaviour           | Ascending-ID ties; empty/blank query and invalid k rejected; k above store size returns all twelve                        | PASS   | None          |
+| D3.5         | Actual notebook evidence and focused checks                       | Four executed action cells, no saved errors; pasted result table and saved graph reviewed; 31 D1–D3 tests passed          | PASS   | None          |
+
+Ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py`:
+**31 passed in 3.21 s**, including twelve D3 checks. Covered plain-file round
+trips, overwrite rejection, exact query/revision forwarding, result ordering,
+ties, invalid input and corrupt store metadata, source offsets and vectors.
+
+Ran the read-only offline evidence audit:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d3_completion.py
+```
+
+The temporary audit aid is ignored; reusable verification remains in `src/rag.py`,
+the executed D3 notebook and `tests/test_policy_store.py`. Verified each stored
+ID, complete text and source interval against the canonical handbook; checked
+all 384 values per policy for finiteness and a nonzero vector. Confirmed revision
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41` and source SHA-256
+`263ecec27cb7bd22d93c26fba737dac04c95a214fea5acc87fb9fcc54029dc5e`. The exported store's byte SHA-256 is
+`cd929f3d6c77abbec91d52ef7773a9023678fabf96e343aa8d960cdd318ba0b8`.
+
+Saved and reloaded the real store in a temporary directory with exact equality
+and maximum vector difference **0**. Confirmed overwrite rejection without
+changing the canonical export. Matched all three pasted IDs, original texts and
+scores to the saved notebook output and inspected the top-three score graph.
+
+Offline CPU inference reproduced the P02 → P01 → P05 ranking. The maximum
+saved-versus-offline score difference was **1.073524218964117e-07**.
+All twelve manual scores agreed with sklearn within
+**1.3877787807814457e-16**. Re-encoded policy vectors differed from the
+saved export by at most **1.5646219253540039e-07**. These small
+cross-environment floating-point differences are below 1e-6; the original store
+and measured notebook/report scores remain unchanged.
+
+Guarded fitting, backward passes, optimizer steps and network connections during
+verification. Preserved all data/model/generator hashes and the D3 notebook's
+original bytes, execution counts, outputs and metadata. No training, download,
+notebook action-cell execution or canonical artifact replacement occurred.
+
+**Next sub-part: D4 — retrieval experiments.** Run the four action cells in
+order, inspect the comparison tables and graph, and set
+`EXPORT_EVALUATION = True` in action 3 to save
+`data/processed/policy_retrieval_evaluation.json`. Paste the final report block
+into the D4 slot. Its measurements and completion review remain pending.
 
 ## Part D completion gate
 
-**Gate: Pending.** D1 and D2 passed their completion reviews. Policy-store persistence, retrieval experiments, grounded answers, refusal evaluation and the retrieval-versus-training discussion remain pending their own reviews.
+**Gate: Pending.** D1–D3 passed their completion reviews. Retrieval experiments, grounded answers, refusal evaluation and the retrieval-versus-training discussion remain pending their own reviews.
