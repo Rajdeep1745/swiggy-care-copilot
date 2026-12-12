@@ -1,8 +1,8 @@
 # Policy retrieval and grounded answers report
 
-**Part D status: In progress — D1–D5 complete; D6–D7 pending.**
+**Part D status: In progress — D1–D6 complete; D7 pending.**
 
-Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval, D4 retrieval experiments and D5 grounded prompt/mock behaviour. Recorded the measured tables, notebook evidence and non-training verification below. D6–D7 and the full Part D gate remain pending.
+Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval, D4 retrieval experiments, D5 grounded prompt/mock behaviour and D6 measured refusal calibration. Recorded the measured tables, notebook evidence and non-training verification below. D7 and the full Part D gate remain pending.
 
 D1 notebook: [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb).
 
@@ -525,16 +525,16 @@ ranking failures therefore remain relevant to the later answer evaluation.
 ### Completion review
 
 **Gate: PASS — D5 prompt/mock contract and answer-entrypoint preparation.**
-End-to-end score-based sufficiency and refusal evaluation remain pending D6.
+At D5 review, end-to-end score-based sufficiency and refusal evaluation were reserved for D6; those results are now recorded below.
 
-| Criterion ID | Requirement                                                | Verified evidence                                                                                                           | Status | Action needed                  |
-| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------ |
-| D5.1         | Persist five prompt sections and two worked examples       | Goal, Context, Constraint, Format, Example; grounded and refusal examples in the static template                            | PASS   | None                           |
-| D5.2         | Source-tagged, unambiguous context framing                 | JSON-escaped queries/history/chunks; P01–P12 and MEMORY validation; forged headings remain data                             | PASS   | None                           |
-| D5.3         | Deterministic first-chunk-only mock and exact refusal      | All five saved demonstrations reproduced; later chunks, history-only input and examples cannot replace first-chunk evidence | PASS   | None                           |
-| D5.4         | Answers under 80 words without losing canonical conditions | All twelve complete policy bodies reproduced with citations; minimum 27 words, maximum 50; graph inspected                  | PASS   | None                           |
-| D5.5         | Prepare the answer route without an invented score cutoff  | Explicit missing-D6-calibration error; saved threshold binds to the complete store fingerprint; no D6 import dependency     | PASS   | Run measured calibration in D6 |
-| D5.6         | Saved notebook evidence and focused verification           | Four executed action cells, no saved errors; pasted tables match; 45 D1–D5 tests and 3 stand-in compatibility tests passed  | PASS   | None                           |
+| Criterion ID | Requirement                                                | Verified evidence                                                                                                           | Status | Action needed         |
+| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------- |
+| D5.1         | Persist five prompt sections and two worked examples       | Goal, Context, Constraint, Format, Example; grounded and refusal examples in the static template                            | PASS   | None                  |
+| D5.2         | Source-tagged, unambiguous context framing                 | JSON-escaped queries/history/chunks; P01–P12 and MEMORY validation; forged headings remain data                             | PASS   | None                  |
+| D5.3         | Deterministic first-chunk-only mock and exact refusal      | All five saved demonstrations reproduced; later chunks, history-only input and examples cannot replace first-chunk evidence | PASS   | None                  |
+| D5.4         | Answers under 80 words without losing canonical conditions | All twelve complete policy bodies reproduced with citations; minimum 27 words, maximum 50; graph inspected                  | PASS   | None                  |
+| D5.5         | Prepare the answer route without an invented score cutoff  | Explicit missing-D6-calibration error; saved threshold binds to the complete store fingerprint; no D6 import dependency     | PASS   | Completed in D6 below |
+| D5.6         | Saved notebook evidence and focused verification           | Four executed action cells, no saved errors; pasted tables match; 45 D1–D5 tests and 3 stand-in compatibility tests passed  | PASS   | None                  |
 
 Ran
 `docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py tests/test_policy_prompt.py`:
@@ -574,8 +574,9 @@ store fingerprint reproduced as `c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e
 Added a focused regression with the D6 import explicitly blocked. Checked both
 the loader and public answer entrypoint's clear missing-calibration error,
 temporary fixture loading, and stale-fingerprint rejection. The temporary
-fixture cutoff is test data, not an experimental MIN_SCORE. Actual measured
-calibration and the canonical threshold artifact remain absent until D6.
+fixture cutoff is test data, not an experimental MIN_SCORE. No actual
+calibration or canonical threshold artifact was created during D5 verification;
+the D6 completion and export are recorded below.
 
 During the evidence audit, blocked embedding, retrieval and network calls and
 the D6 module import. All direct prompt/mock checks still passed. Preserved
@@ -585,13 +586,153 @@ download, notebook action-cell execution or canonical artifact replacement
 occurred during verification. The helper correction did not change any saved
 demonstration answer.
 
-**Next sub-part: D6 — refusal calibration.** Run its four action cells, inspect
-all fifteen scores and answer outcomes, and set `EXPORT_THRESHOLD = True` in
-action 3 to save `data/processed/policy_store/refusal_threshold.json`. Paste the
-final report block into the D6 slot. Selection of the single threshold, actual
-unrelated-query refusals and in-scope false-refusal counts remain pending that
-run and review.
+**D5 commit:** `5dc41cd`. D6 completion evidence is recorded below.
+
+## D6 — Threshold selection and hallucination check
+
+### Preparation and method
+
+Prepared calibration and answer evaluation in
+[`src/rag_refusal.py`](../src/rag_refusal.py). Measured the exact twelve in-scope and three unrelated questions from the brief, then applied one top-one cosine threshold uniformly without query-specific exceptions or ranking changes.
+
+Recorded all fifteen questions, expected policies or refusal, top-one IDs, scores and actual answers below. Selected MIN_SCORE from the measured supplied unrelated-query scores. This evaluation-set selection does not establish generalization to unseen questions.
+
+Exported the threshold explicitly to `data/processed/policy_store/refusal_threshold.json`, bound it to the complete section-store fingerprint, and verified all fifteen public `answer(query)` outputs. Retained the full score table and threshold graph in the executed notebook.
+
+### Notebook results
+
+<!-- BEGIN D6 -->
+
+Selected MIN_SCORE = 0.13807457257385106, the next representable float64 above the largest supplied unrelated score (0.13807457257385103). Applied top1 >= MIN_SCORE uniformly; no query-specific exception, filtering or ranking change is applied.
+
+| query                                                                 | top1_id | top1_score          | min_score           | sufficient | answer                                                                                                                                                                                                                                                           | expected | refused | correct_citation |
+| --------------------------------------------------------------------- | ------- | ------------------- | ------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------- | ---------------- |
+| My food reached after an hour, do I get anything for the wait?        | P04     | 0.44599865229899394 | 0.13807457257385106 | True       | Complaints about cold, stale, spilled or unhygienic food must be raised within 1 hour of delivery. Verified complaints receive a refund of up to 100 percent of the affected item value and the restaurant is flagged for review. [P04]                          | P01      | False   | False            |
+| How long until the money is back in my bank account after cancelling? | P02     | 0.5339589542302237  | 0.13807457257385106 | True       | Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02] | P02      | False   | True             |
+| They forgot to include my raita                                       | P03     | 0.30798793239046024 | 0.13807457257385106 | True       | A missing or incorrect item must be reported within 2 hours of delivery. Care will either refund the value of the affected item or arrange a replacement delivery, whichever the customer prefers. [P03]                                                         | P03      | False   | True             |
+| The biryani was stone cold and soggy when it arrived                  | P04     | 0.2762818549138604  | 0.13807457257385106 | True       | Complaints about cold, stale, spilled or unhygienic food must be raised within 1 hour of delivery. Verified complaints receive a refund of up to 100 percent of the affected item value and the restaurant is flagged for review. [P04]                          | P04      | False   | True             |
+| Amount debited from my UPI but the order did not go through           | P05     | 0.5190162813740128  | 0.13807457257385106 | True       | If money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference. [P05]                               | P05      | False   | True             |
+| Can I pay by cash for a 3000 rupee order?                             | P06     | 0.5506561985697648  | 0.13807457257385106 | True       | Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option. [P06]                                                                              | P06      | False   | True             |
+| I changed my mind right after placing the order, any charge?          | P07     | 0.4087883646588761  | 0.13807457257385106 | True       | An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled. [P07]                   | P07      | False   | True             |
+| Can I use two coupons together?                                       | P08     | 0.424649537969195   | 0.13807457257385106 | True       | Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]                                                                                 | P08      | False   | True             |
+| I got a new SIM and need to update my registered number               | P09     | 0.4905378639306724  | 0.13807457257385106 | True       | The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification. [P09]                    | P09      | False   | True             |
+| The app freezes whenever I open the cart                              | P10     | 0.5306210724826683  | 0.13807457257385106 | True       | For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]                                                    | P10      | False   | True             |
+| Do Gold members pay delivery fee on small orders?                     | P11     | 0.6622872161034158  | 0.13807457257385106 | True       | Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11]                                                                               | P11      | False   | True             |
+| Nobody solved my issue for three days, who do I talk to?              | P03     | 0.332236418209423   | 0.13807457257385106 | True       | A missing or incorrect item must be reported within 2 hours of delivery. Care will either refund the value of the affected item or arrange a replacement delivery, whichever the customer prefers. [P03]                                                         | P12      | False   | False            |
+| What is the capital of Australia?                                     | P11     | 0.02069255414775146 | 0.13807457257385106 | False      | No policy found for this question.                                                                                                                                                                                                                               | nan      | True    | False            |
+| Recommend a good laptop under 60000 rupees                            | P10     | 0.13807457257385103 | 0.13807457257385106 | False      | No policy found for this question.                                                                                                                                                                                                                               | nan      | True    | False            |
+| How do I invest in mutual funds?                                      | P02     | 0.04619127051737382 | 0.13807457257385106 | False      | No policy found for this question.                                                                                                                                                                                                                               | nan      | True    | False            |
+
+| measure               | count |
+| --------------------- | ----- |
+| correct_policy_count  | 10    |
+| correct_refusal_count | 3     |
+| false_refusal_count   | 0     |
+| wrong_policy_count    | 2     |
+
+Obtained 10/12 correct policy citations and 3/3 exact unrelated refusals. Observed 0 in-scope false refusals and 2 non-refused wrong-policy answers. Saved the threshold with an exact section-store checksum and verified all fifteen public answer outputs. The threshold was selected on the supplied evaluation set, so these refusals do not establish performance on unseen unrelated questions. A similarity cutoff cannot guarantee applicability; the deterministic mock can still copy a wrongly retrieved policy with a truthful but inappropriate citation.
+<!-- END D6 -->
+
+### Interpretation of the measured threshold and outcomes
+
+Retrieval produces a closest policy even for unrelated text. Used its top-one
+cosine as an evidence-strength signal: scores at or above MIN_SCORE mark the
+context sufficient; lower scores mark it insufficient and make the mock return
+the exact refusal. The same saved cutoff is applied to every question.
+
+The largest supplied unrelated score was **0.13807457257385103** for the
+laptop recommendation question. Selected **MIN_SCORE = 0.13807457257385106**,
+the next representable float64 above that value. This is approximately 0.138075,
+but the stored full-precision value is used for comparisons. The lowest saved
+in-scope score was **0.2762818549138604**, leaving all twelve in-scope
+queries above the cutoff on this supplied set. Cosine is a similarity score,
+not a calibrated probability.
+
+Obtained **10/12 correct in-scope policy citations**, **3/3 exact unrelated-query
+refusals**, **0 in-scope false refusals**, and **2 non-refused wrong-policy
+answers**. For question 1, late delivery should cite P01 but retrieval selected
+food quality P04. For question 12, escalation should cite P12 but retrieval
+selected missing/wrong items P03. Both incorrect matches had scores above the
+cutoff, so refusing weak matches does not repair those ranking errors.
+
+The `correct_citation` field checks the expected policy ID on an in-scope
+answer. It is **False on all three correctly refused unrelated questions**
+because those rows have no expected policy ID. Their correctness is counted
+separately in `correct_refusal_count`. In the saved printed table, `expected =
+nan` is pandas' display of that missing/not-applicable policy label; it is not a
+missing similarity score or an incorrect refusal. The exported calibration
+represents those expected policy labels as JSON `null`.
+
+Selected the threshold on these same supplied evaluation questions, so the
+three successful refusals are not an independent generalization estimate. The
+one-float margin above the largest unrelated score is also numerically narrow;
+revalidate refusal behaviour after environment, encoder or policy-store changes.
+A citation still identifies a real source even when that source is inapplicable
+to the question. Retained both wrong-policy answers and the original cutoff;
+no query-specific exception or favourable re-selection was introduced.
+
+### Completion review
+
+**Gate: PASS — D6 required evaluation contract.** The two wrong-policy answers
+remain disclosed limitations, not successful in-scope answers.
+
+| Criterion ID | Requirement                                                 | Verified evidence                                                                                                                    | Status | Action needed |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
+| D6.1         | Exact twelve in-scope and three unrelated questions         | Code, saved calibration, notebook and pasted table match all fifteen Appendix A queries and labels                                   | PASS   | None          |
+| D6.2         | Single evidence-selected threshold applied uniformly        | MIN_SCORE 0.13807457257385106; next float64 above maximum supplied unrelated score; unchanged cutoff on all fifteen public answers   | PASS   | None          |
+| D6.3         | Report every top-one score and all outcome counts           | 10 correct policy citations, 3 exact unrelated refusals, 0 in-scope false refusals, 2 wrong-policy answers                           | PASS   | None          |
+| D6.4         | Verify the canonical answer route and deterministic outputs | All fifteen public outputs reproduce the saved answers with the original threshold; repeated calls agree; all answers under 80 words | PASS   | None          |
+| D6.5         | Persist and bind calibration to the actual section store    | Exact JSON round trip; shared store fingerprint matched; overwrite and stale-store guards checked                                    | PASS   | None          |
+| D6.6         | Complete notebook evidence and non-training checks          | Four executed action cells, no saved errors; graph inspected; 48 D1–D6 tests passed                                                  | PASS   | None          |
+
+Ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py tests/test_policy_prompt.py tests/test_policy_refusal.py`:
+**48 passed in 3.33 s**. The three D6 checks cover boundary-score overlap and
+honest false-refusal counting, calibration export/reload and public answers with
+stand-ins, stale-store rejection, overwrite protection and missing-calibration
+errors without fitting real models.
+
+An isolated export of the staged D1–D6 files also passed **48 tests in
+3.07 s**, without the remaining D7 notebook or report-format tests.
+
+Ran the read-only offline evidence audit:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d6_completion.py
+```
+
+The temporary audit aid is ignored. Reusable verification remains in
+`src/rag_refusal.py`, the executed D6 notebook and its focused tests. Matched
+both pasted tables to the saved notebook output, checked all fifteen exact
+queries against Appendix A, verified every sufficiency/refusal/citation flag,
+recomputed the outcome counts, and verified the one-float threshold arithmetic.
+Inspected the score-and-threshold graph.
+
+Applied the original saved **0.13807457257385106** cutoff during offline public
+answer verification. Every one of the fifteen saved answers reproduced, and
+repeated public calls agreed. The maximum saved-versus-offline score difference
+was **8.8348753812805825e-08**, below 1e-6. Independently regenerating
+calibration in Docker produced **0.13807448878219164** because of small
+cross-environment floating-point differences. Recorded that check separately;
+the original saved cutoff and measured notebook/report values were not replaced.
+
+Verified the calibration's complete-store fingerprint
+`c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e20e8da57ea15329aa`. Its exported file SHA-256 is
+`2c7d0662e01140346efedc74e28d8cd1109458f1dc74d3cd2aec9d3e94604a19`. A temporary export/reload reproduced the
+calibration exactly and rejected a second write to the same output path.
+
+Guarded fitting, backward passes, optimizer steps and network connections during
+verification. Preserved all data/model/generator hashes, the original threshold
+artifact and the D6 notebook's bytes, execution counts, outputs and metadata.
+No training, download, notebook action-cell execution or canonical artifact
+replacement occurred during verification.
+
+**Next sub-part: D7 — retrieval tradeoffs and final review.** Run its three
+action cells, review the saved comparison and calibration, and paste the final
+6–10-line discussion into the D7 slot. No export switch is needed. The full
+Part D gate remains pending D7 completion and the final phase audit; Part E
+requires separate authorization.
 
 ## Part D completion gate
 
-**Gate: Pending.** D1–D5 passed their scoped completion reviews. Measured refusal calibration, the end-to-end answer evaluation and the retrieval-versus-training discussion remain pending.
+**Gate: Pending.** D1–D6 passed their scoped completion reviews. The retrieval-versus-training discussion, D7 evidence review and final phase audit remain pending. Part E has not started.

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "min_score": 0.13807457257385106,
+  "comparison": "top1 >= min_score",
+  "max_out_of_scope_score": 0.13807457257385103,
+  "store_sha256": "c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e20e8da57ea15329aa",
+  "selection": "next float64 above maximum of the three supplied unrelated scores",
+  "limitation": "Selected on the supplied evaluation set; no independent generalization claim.",
+  "scores": [
+    {
+      "query": "My food reached after an hour, do I get anything for the wait?",
+      "expected": "P01",
+      "top1_id": "P04",
+      "top1_score": 0.44599865229899394
+    },
+    {
+      "query": "How long until the money is back in my bank account after cancelling?",
+      "expected": "P02",
+      "top1_id": "P02",
+      "top1_score": 0.5339589542302237
+    },
+    {
+      "query": "They forgot to include my raita",
+      "expected": "P03",
+      "top1_id": "P03",
+      "top1_score": 0.30798793239046024
+    },
+    {
+      "query": "The biryani was stone cold and soggy when it arrived",
+      "expected": "P04",
+      "top1_id": "P04",
+      "top1_score": 0.2762818549138604
+    },
+    {
+      "query": "Amount debited from my UPI but the order did not go through",
+      "expected": "P05",
+      "top1_id": "P05",
+      "top1_score": 0.5190162813740128
+    },
+    {
+      "query": "Can I pay by cash for a 3000 rupee order?",
+      "expected": "P06",
+      "top1_id": "P06",
+      "top1_score": 0.5506561985697648
+    },
+    {
+      "query": "I changed my mind right after placing the order, any charge?",
+      "expected": "P07",
+      "top1_id": "P07",
+      "top1_score": 0.4087883646588761
+    },
+    {
+      "query": "Can I use two coupons together?",
+      "expected": "P08",
+      "top1_id": "P08",
+      "top1_score": 0.424649537969195
+    },
+    {
+      "query": "I got a new SIM and need to update my registered number",
+      "expected": "P09",
+      "top1_id": "P09",
+      "top1_score": 0.4905378639306724
+    },
+    {
+      "query": "The app freezes whenever I open the cart",
+      "expected": "P10",
+      "top1_id": "P10",
+      "top1_score": 0.5306210724826683
+    },
+    {
+      "query": "Do Gold members pay delivery fee on small orders?",
+      "expected": "P11",
+      "top1_id": "P11",
+      "top1_score": 0.6622872161034158
+    },
+    {
+      "query": "Nobody solved my issue for three days, who do I talk to?",
+      "expected": "P12",
+      "top1_id": "P03",
+      "top1_score": 0.332236418209423
+    },
+    {
+      "query": "What is the capital of Australia?",
+      "expected": null,
+      "top1_id": "P11",
+      "top1_score": 0.02069255414775146
+    },
+    {
+      "query": "Recommend a good laptop under 60000 rupees",
+      "expected": null,
+      "top1_id": "P10",
+      "top1_score": 0.13807457257385103
+    },
+    {
+      "query": "How do I invest in mutual funds?",
+      "expected": null,
+      "top1_id": "P02",
+      "top1_score": 0.04619127051737382
+    }
+  ]
+}
