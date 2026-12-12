@@ -1,10 +1,24 @@
 # Policy retrieval and grounded answers report
 
-**Part D status: In progress — D1–D6 complete; D7 pending.**
+**Part D status: Complete — D1–D7 reviewed; completion gate PASS.**
 
-Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval, D4 retrieval experiments, D5 grounded prompt/mock behaviour and D6 measured refusal calibration. Recorded the measured tables, notebook evidence and non-training verification below. D7 and the full Part D gate remain pending.
+Completed policy chunking, shared cached embeddings, manual cosine, plain-file retrieval, the prescribed retrieval comparison, grounded prompt/mock answers, single-threshold refusal evaluation and the retrieval-versus-training discussion. Reviewed all seven executed notebooks and verified their measured evidence without fitting or retraining models. Part E has not started.
 
-D1 notebook: [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb).
+## Completed sub-parts and notebook evidence
+
+| Sub-part | Scope                                      | Completion status | Notebook                                                                        |
+| -------- | ------------------------------------------ | ----------------- | ------------------------------------------------------------------------------- |
+| D1       | Section and fixed-character chunking       | Complete          | [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb)                |
+| D2       | Embeddings and manual cosine               | Complete          | [18 — Embeddings and cosine](../notebooks/18_d2_embeddings_and_cosine.ipynb)    |
+| D3       | Plain-file store and top-k retrieval       | Complete          | [19 — Store and retrieval](../notebooks/19_d3_policy_store_and_retrieval.ipynb) |
+| D4       | Semantic and keyword retrieval experiments | Complete          | [20 — Retrieval experiments](../notebooks/20_d4_retrieval_experiments.ipynb)    |
+| D5       | Grounded prompt and deterministic mock     | Complete          | [21 — Prompt and mock](../notebooks/21_d5_grounded_prompt_and_mock.ipynb)       |
+| D6       | Score threshold and refusal evaluation     | Complete          | [22 — Refusal calibration](../notebooks/22_d6_refusal_calibration.ipynb)        |
+| D7       | Retrieval tradeoffs and final review       | Complete          | [23 — Tradeoffs and review](../notebooks/23_d7_rag_tradeoffs_and_review.ipynb)  |
+
+### Evidence layout
+
+Each sub-part retains preparation/method notes, its complete measured BEGIN/END report block and a completion review. All seven blocks now contain reviewed notebook output. The notebook report printers and their regression checks preserve source text inside fenced examples and fit these exact slots. Any later reviewed rerun can replace its matching block while retaining the surrounding method and review sections.
 
 ## D1 — Policy chunking
 
@@ -103,7 +117,14 @@ No fitting or notebook action cell was executed during verification.
 Preserved the manual notebook's execution counts, outputs and metadata. Updated
 only report-printing presentation and boundary explanations in its source;
 the saved historical printout predates those presentation changes. The report
-retains the measured values and original chunk text.
+retains the measured values and original chunk text. D1 was committed as `21ab42a`.
+
+Also ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_report_output.py`:
+**25 passed in 1.40 s**. The fourteen presentation checks exercise all seven
+isolated report printers, verify complete-block replacement in this document,
+preserve handbook headings inside fenced examples and reject extra final-cell
+prints. No notebook action cells or later sub-part experiments were run.
 
 **D1 commit:** `21ab42a`. D2 completion evidence is recorded below.
 
@@ -727,12 +748,155 @@ artifact and the D6 notebook's bytes, execution counts, outputs and metadata.
 No training, download, notebook action-cell execution or canonical artifact
 replacement occurred during verification.
 
-**Next sub-part: D7 — retrieval tradeoffs and final review.** Run its three
-action cells, review the saved comparison and calibration, and paste the final
-6–10-line discussion into the D7 slot. No export switch is needed. The full
-Part D gate remains pending D7 completion and the final phase audit; Part E
-requires separate authorization.
+**D6 commit:** `28a399d`. D7 completion and the full Part D gate are recorded below.
+
+## D7 — RAG versus fine-tuning
+
+### Preparation and method
+
+Recorded an eight-line explanation of retrieval versus retraining: frequently changing handbook thresholds, editable local knowledge, store rebuilding and threshold recalibration, and citation traceability. Identified the trained Part C ticket classifier as the better fit for six fixed routing categories because it learns decision boundaries from labelled examples.
+
+Reviewed the saved D4 comparison and D6 calibration against the current store. Preserved the distinction between source-grounded text and an applicable answer, including the two observed wrong-policy responses.
+
+### Notebook results
+
+<!-- BEGIN D7 -->
+
+Used retrieval because the handbook contains explicit, frequently changing rules rather than labels to learn.
+If the 30-minute or 60-minute delay limits change, the approved source can be edited and its store rebuilt without retraining a model.
+Kept knowledge in a local editable handbook and plain files so changes can be reviewed and versioned.
+Retained policy IDs and original text so each answer can cite an inspectable source.
+Changing policy embeddings invalidates the store-bound threshold and requires explicit recalibration.
+Retrieval still needs evaluation because vocabulary gaps and fixed boundaries can select the wrong policy.
+Preferred the trained Part C classifier for mapping varied ticket wording to the six fixed routing categories.
+That classifier learns a decision boundary from labelled examples; retrieval is better suited to supplying current policy facts with citations.
+<!-- END D7 -->
+
+### Completion review
+
+**Gate: PASS — D7.**
+
+| Criterion ID | Requirement                                                              | Verified evidence                                                                                                                                            | Status | Action needed |
+| ------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
+| D7.1         | Six to ten authored lines explaining retrieval for changing policies     | Eight pasted lines exactly match the saved final-cell output; 30/60-minute changes, local editing, rebuilding and citations are covered                      | PASS   | None          |
+| D7.2         | Identify a project task better suited to a trained model and explain why | Part C ticket classification maps varied wording to six fixed categories using labelled examples                                                             | PASS   | None          |
+| D7.3         | Review saved retrieval/refusal evidence against the current store        | D4 source checksum/revision and D6 full-store fingerprint agree; saved counts remain 10 citations, 3 correct refusals, 0 false refusals and 2 wrong policies | PASS   | None          |
+| D7.4         | Preserve actual notebook execution and verify the complete report format | Three executed action cells, no saved errors; all fourteen report-printer regression checks pass within the full suite                                       | PASS   | None          |
+
+Matched the eight-line report block verbatim with the saved D7 output and checked
+the first action cell's recorded review counts against the current artifacts.
+No new training experiment or model comparison was performed in D7. The
+discussion explains the design choice; its first cell performs inference-only
+consistency checks on the existing saved results.
+
+Included `tests/test_policy_report_output.py` with this final integration review.
+Its fourteen checks exercise all seven isolated report printers, validate
+whole-block pasting into the document, preserve policy headings inside fenced
+examples and reject extra final-cell printing. They do not execute notebooks.
+
+The D7 notebook's bytes, execution counts, outputs and metadata remain unchanged.
+Full-suite results, the complete acceptance audit and remaining limitations are
+recorded in the Part D gate below.
 
 ## Part D completion gate
 
-**Gate: Pending.** D1–D6 passed their scoped completion reviews. The retrieval-versus-training discussion, D7 evidence review and final phase audit remain pending. Part E has not started.
+**Gate: PASS — Part D. D1–D7 and all five original acceptance criteria passed review.**
+This gate verifies the assignment contracts and complete disclosure of measured
+errors; it does not imply that every in-scope answer is correct.
+
+| Criterion ID  | Required evidence                                                                                                               | Observed evidence                                                                                                                                                                          | Status | Action needed |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
+| D.1 / D-AC.1  | Both chunkers, exactly twelve policy IDs, measured fixed count and three real boundary examples                                 | P01–P12; 15 fixed chunks covering all 2,976 characters; final chunk 176 characters; F002/F003/F004 source cuts reproduced                                                                  | PASS   | None          |
+| D.2 / D-AC.2  | Both embedding matrices have 384 columns; manual cosine matches sklearn on at least 20 real pairs within 1e-6                   | 12 × 384 and 15 × 384; 24 distinct pairs; recorded maximum 3.8857805861880479e-16; final offline maximum 4.4408920985006262e-16                                                            | PASS   | None          |
+| D.3 / D-AC.3a | Plain-file ID/text/vector store and descending exhaustive top-k retrieval                                                       | Twelve original policy entries with vectors and provenance; exact JSON round trip; scores, ties and validation contracts independently checked                                             | PASS   | None          |
+| D.4 / D-AC.3b | All twelve labelled questions, both semantic chunkers, keyword baseline, correct hit counts and failure analysis                | Semantic sections 10/12 hit@1 and 11/12 hit@3; semantic fixed 10/12 and 11/12; keywords 5/12 and 8/12; all top-one/top-three records and required explanations verified                    | PASS   | None          |
+| D.5 / D-AC.4  | Five prompt sections, two examples, source tags, deterministic first-context-only mock and no network service                   | Five sections and two worked examples verified; exact refusal; MEMORY supported; all twelve complete policy answers 27–50 words; direct mock checks passed with retrieval/encoding blocked | PASS   | None          |
+| D.6 / D-AC.5  | One evidence-selected cutoff on all fifteen queries; all three exact unrelated refusals and honest in-scope false-refusal count | Original MIN_SCORE 0.13807457257385106; 10/12 correct citations, 3/3 exact unrelated refusals, 0 in-scope false refusals and 2 wrong-policy answers; all public answers reproduced         | PASS   | None          |
+| D.7           | Six to ten lines explaining RAG tradeoffs and one task better suited to a trained model                                         | Eight saved/pasted lines; editable policy facts and citations contrasted with the trained Part C six-class router                                                                          | PASS   | None          |
+| D-EVIDENCE    | Complete measured report, actual notebook evidence and appropriate checks                                                       | Seven executed notebooks, no saved errors, reviewed numerical tables/graphs, preserved artifacts and full Docker suite: 376 passed                                                         | PASS   | None          |
+
+### Executed phase verification
+
+Ran the complete existing suite in the approved Docker service:
+
+```powershell
+docker compose run --rm care python -m pytest -q
+```
+
+**376 passed in 16.76 s**, including all Part A–D tests and the fourteen report
+presentation checks. Training/fitting paths use guards or stand-ins in the
+existing tests. No real model/scaler fitting, CV, search/refit or neural training
+was run.
+
+Also ran the complete suite against an isolated export of exactly the staged
+repository: **376 passed in 16.84 s**. The export contains the reviewed
+tracked/staged files and excludes ignored audit/cache helpers. Its result
+confirms that the final commit does not depend on untracked preparation.
+
+Ran the final read-only evidence audit:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_part_d_gate.py
+```
+
+The audit command documents the actual verification run. Its local helper and
+sub-part audit aids remain ignored under `.cache/`; committed reusable functions,
+tests and executed notebooks provide the reproduction route. Initial audit-only
+checks needed Windows/Linux manifest-path normalization and Markdown divider
+normalization after report formatting. Corrected those local comparison details
+and reran successfully; all numeric, data-row, ranking and hash checks remained
+in place. No implementation or measured result was changed to pass the audit.
+
+Rechecked chunk text and offsets, real cached embeddings, 24-pair cosine
+arithmetic, actual store persistence, all prescribed retrieval rankings and hit
+counts, prompt/memory/refusal contracts and all fifteen public answers. Compared
+the D4 and D6 results with saved notebook output and exported artifacts, and
+matched D7's discussion and review counts. Verified callable public interfaces
+through `src/rag.py` and `src/llm.py`.
+
+Used only the existing cached CPU MiniLM revision
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Guarded fitting, backward passes,
+optimizer steps and network connections in the inference audit. Preserved all
+raw/processed data, models, generator and seven Part D notebook hashes from
+before the full suite through the final audit. No notebook action cells,
+downloads or canonical artifact replacements were performed during verification.
+Previously recorded sub-part graph reviews and the unchanged saved figures are
+retained; D7 adds a conceptual discussion, not a new model-comparison graph.
+
+### Verified deliverables and commit scope
+
+| Sub-part        | Main implementation/evidence                                                  | Commit                                                    |
+| --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| D1              | Policy chunkers, executed notebook and source-boundary evidence               | `21ab42a`                                                 |
+| D2              | Shared offline embeddings, manual cosine and 24-pair evidence                 | `0c9dfaa`                                                 |
+| D3              | Plain JSON section store and exhaustive top-k retrieval                       | `3f9c6ca`                                                 |
+| D4              | Three-method comparison, measured export and failure analysis                 | `bf9463c`                                                 |
+| D5              | Static prompt, deterministic mock and standalone threshold-loader preparation | `5dc41cd`                                                 |
+| D6              | Saved cutoff, fifteen-question evaluation and public answer verification      | `28a399d`                                                 |
+| D7 / phase gate | Executed tradeoff notebook, report-printer regressions and completed report   | Recorded by the completion commit containing this section |
+
+The final completion commit contains only `docs/rag_report.md`,
+`notebooks/23_d7_rag_tradeoffs_and_review.ipynb` and
+`tests/test_policy_report_output.py`. Cache files, audit scripts and downloaded
+embedding weights are excluded. No push or publication was performed.
+
+### Remaining limitations and next scope
+
+The twelve supplied policy questions and three unrelated questions are a small
+benchmark. Threshold selection used those same unrelated examples; the measured
+3/3 refusal result is not unseen-query generalization evidence. The one-float
+cutoff margin is narrow and requires revalidation after environment or policy
+changes. Small native/Docker floating-point differences were measured separately
+and did not change the checked rankings or saved-threshold answers.
+
+Two in-scope questions still receive inapplicable policies: late delivery maps
+to food-quality P04 instead of P01, and escalation maps to missing-items P03
+instead of P12. The mock faithfully copies supplied source text, so a real
+citation does not by itself establish applicability. Fixed-chunk overlap credit
+also does not guarantee that a chunk preserves every policy condition. No
+query-specific ranking fix, unseen-data claim or live care/refund action is
+introduced by passing this gate.
+
+**Part E has not started.** The next planned sub-part is E1's four local tools,
+subject to separate authorization. This review adds no agent, memory engine,
+API serving, new dependency or deployment work.
