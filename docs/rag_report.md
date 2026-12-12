@@ -1,8 +1,8 @@
 # Policy retrieval and grounded answers report
 
-**Part D status: In progress — D1–D3 complete; D4–D7 pending.**
+**Part D status: In progress — D1–D4 complete; D5–D7 pending.**
 
-Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine and D3 policy-store persistence/retrieval. Recorded the measured tables, notebook evidence and non-training verification below. D4–D7 and the full Part D gate remain pending.
+Completed and reviewed D1 policy chunking, D2 embeddings/manual cosine, D3 policy-store persistence/retrieval and D4 retrieval experiments. Recorded the measured tables, notebook evidence and non-training verification below. D5–D7 and the full Part D gate remain pending.
 
 D1 notebook: [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb).
 
@@ -287,12 +287,171 @@ verification. Preserved all data/model/generator hashes and the D3 notebook's
 original bytes, execution counts, outputs and metadata. No training, download,
 notebook action-cell execution or canonical artifact replacement occurred.
 
-**Next sub-part: D4 — retrieval experiments.** Run the four action cells in
-order, inspect the comparison tables and graph, and set
-`EXPORT_EVALUATION = True` in action 3 to save
-`data/processed/policy_retrieval_evaluation.json`. Paste the final report block
-into the D4 slot. Its measurements and completion review remain pending.
+**D3 commit:** `3f9c6ca`. D4 completion evidence is recorded below.
+
+## D4 — Retrieval experiments
+
+### Preparation and method
+
+Prepared evaluation in
+[`src/rag_evaluation.py`](../src/rag_evaluation.py). Evaluated the twelve exact questions and labels supplied in the brief using semantic section retrieval, semantic fixed-chunk retrieval and the section-based keyword baseline.
+
+The keyword baseline counts distinct query tokens present in a chunk after
+lowercasing, ASCII word/number tokenization and English stop-word removal.
+Exact score ties use ascending chunk IDs. A fixed chunk counts as correct only
+when its source interval overlaps the expected policy section.
+
+Recorded every expected policy, top-one result, top-three decision and fixed-chunk policy association. Retained all measured numerical tables below and the comparison graph in the executed notebook. Recorded vocabulary gaps for keyword failures with semantic successes and likely causes for each semantic failure, identifying both the method and evaluated rank.
+
+Exported the measured comparison explicitly to `data/processed/policy_retrieval_evaluation.json` for later review, without changing the canonical section store.
+
+### Notebook results
+
+<!-- BEGIN D4 -->
+
+Evaluated the exact twelve labelled questions with the same cached encoder revision. The keyword baseline counts distinct query words present in a section after ASCII word/number tokenization, lowercasing and scikit-learn English stop-word removal; it does not stem words. All methods break exact score ties by ascending chunk ID. Fixed chunks count as hits only through nonempty source-offset overlap.
+
+| method           | questions | hit1_count | hit1_percent       | hit3_count | hit3_percent      |
+| ---------------- | --------- | ---------- | ------------------ | ---------- | ----------------- |
+| semantic_section | 12        | 10         | 83.33333333333333  | 11         | 91.66666666666667 |
+| semantic_fixed   | 12        | 10         | 83.33333333333333  | 11         | 91.66666666666667 |
+| keyword_section  | 12        | 5          | 41.666666666666664 | 8          | 66.66666666666667 |
+
+| number | question                                                              | expected | semantic_section_top1 | semantic_section_policies | semantic_section_score | semantic_section_hit1 | semantic_section_hit3 | semantic_section_top3 | semantic_fixed_top1 | semantic_fixed_policies | semantic_fixed_score | semantic_fixed_hit1 | semantic_fixed_hit3 | semantic_fixed_top3      | keyword_section_top1 | keyword_section_policies | keyword_section_score | keyword_section_hit1 | keyword_section_hit3 | keyword_section_top3  |
+| ------ | --------------------------------------------------------------------- | -------- | --------------------- | ------------------------- | ---------------------- | --------------------- | --------------------- | --------------------- | ------------------- | ----------------------- | -------------------- | ------------------- | ------------------- | ------------------------ | -------------------- | ------------------------ | --------------------- | -------------------- | -------------------- | --------------------- |
+| 1      | My food reached after an hour, do I get anything for the wait?        | P01      | P04                   | P04                       | 0.44599865229899394    | False                 | True                  | ['P04', 'P01', 'P03'] | F005                | P03, P04                | 0.4104923838612227   | False               | True                | ['F005', 'F001', 'F009'] | P04                  | P04                      | 2                     | False                | True                 | ['P04', 'P01', 'P02'] |
+| 2      | How long until the money is back in my bank account after cancelling? | P02      | P02                   | P02                       | 0.5339589542302237     | True                  | True                  | ['P02', 'P05', 'P07'] | F003                | P02                     | 0.48179962326070674  | True                | True                | ['F003', 'F007', 'F009'] | P05                  | P05                      | 1                     | False                | False                | ['P05', 'P09', 'P01'] |
+| 3      | They forgot to include my raita                                       | P03      | P03                   | P03                       | 0.30798809490234424    | True                  | True                  | ['P03', 'P11', 'P08'] | F004                | P02, P03                | 0.27396565378630267  | True                | True                | ['F004', 'F013', 'F014'] | P01                  | P01                      | 0                     | False                | True                 | ['P01', 'P02', 'P03'] |
+| 4      | The biryani was stone cold and soggy when it arrived                  | P04      | P04                   | P04                       | 0.276281770393399      | True                  | True                  | ['P04', 'P03', 'P05'] | F005                | P03, P04                | 0.24879781022589562  | True                | True                | ['F005', 'F003', 'F004'] | P04                  | P04                      | 1                     | True                 | True                 | ['P04', 'P01', 'P02'] |
+| 5      | Amount debited from my UPI but the order did not go through           | P05      | P05                   | P05                       | 0.5190162813740128     | True                  | True                  | ['P05', 'P06', 'P07'] | F006                | P04, P05                | 0.47080841297942694  | True                | True                | ['F006', 'F007', 'F008'] | P02                  | P02                      | 2                     | False                | True                 | ['P02', 'P01', 'P05'] |
+| 6      | Can I pay by cash for a 3000 rupee order?                             | P06      | P06                   | P06                       | 0.5506562784125881     | True                  | True                  | ['P06', 'P08', 'P05'] | F008                | P06, P07                | 0.49939532870452397  | True                | True                | ['F008', 'F001', 'F006'] | P01                  | P01                      | 1                     | False                | False                | ['P01', 'P02', 'P05'] |
+| 7      | I changed my mind right after placing the order, any charge?          | P07      | P07                   | P07                       | 0.40878855144494786    | True                  | True                  | ['P07', 'P03', 'P08'] | F009                | P07                     | 0.4781360951691563   | True                | True                | ['F009', 'F006', 'F015'] | P07                  | P07                      | 3                     | True                 | True                 | ['P07', 'P01', 'P02'] |
+| 8      | Can I use two coupons together?                                       | P08      | P08                   | P08                       | 0.42464951322232236    | True                  | True                  | ['P08', 'P06', 'P07'] | F010                | P07, P08                | 0.3795853570501389   | True                | True                | ['F010', 'F009', 'F008'] | P01                  | P01                      | 0                     | False                | False                | ['P01', 'P02', 'P03'] |
+| 9      | I got a new SIM and need to update my registered number               | P09      | P09                   | P09                       | 0.49053785718875675    | True                  | True                  | ['P09', 'P10', 'P08'] | F011                | P08, P09                | 0.3646235598086765   | True                | True                | ['F011', 'F012', 'F013'] | P09                  | P09                      | 2                     | True                 | True                 | ['P09', 'P10', 'P01'] |
+| 10     | The app freezes whenever I open the cart                              | P10      | P10                   | P10                       | 0.5306210685646404     | True                  | True                  | ['P10', 'P04', 'P06'] | F013                | P10, P11                | 0.41098728500368875  | True                | True                | ['F013', 'F012', 'F004'] | P10                  | P10                      | 1                     | True                 | True                 | ['P10', 'P01', 'P02'] |
+| 11     | Do Gold members pay delivery fee on small orders?                     | P11      | P11                   | P11                       | 0.6622872499879853     | True                  | True                  | ['P11', 'P06', 'P01'] | F008                | P06, P07                | 0.4840383578548875   | False               | False               | ['F008', 'F001', 'F009'] | P11                  | P11                      | 4                     | True                 | True                 | ['P11', 'P06', 'P01'] |
+| 12     | Nobody solved my issue for three days, who do I talk to?              | P12      | P03                   | P03                       | 0.332236418209423      | False                 | False                 | ['P03', 'P10', 'P05'] | F015                | P12                     | 0.3043691777897562   | True                | True                | ['F015', 'F013', 'F004'] | P02                  | P02                      | 1                     | False                | False                | ['P02', 'P11', 'P01'] |
+
+| number | method           | rank | kind                          | explanation                                                                                                                         |
+| ------ | ---------------- | ---- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | semantic_section | 1    | likely semantic failure cause | Shared care/order vocabulary or indirect wording favours P04 over P01; this is an interpretation, not a causal test.                |
+| 1      | semantic_fixed   | 1    | likely semantic failure cause | A 200-character boundary loses policy context; topical overlap favours F005 over P01; this is an interpretation, not a causal test. |
+| 2      | semantic_section | 1    | vocabulary gap                | bank account / cancelling versus original payment method and refund timelines                                                       |
+| 2      | semantic_section | 3    | vocabulary gap                | bank account / cancelling versus original payment method and refund timelines                                                       |
+| 2      | semantic_fixed   | 1    | vocabulary gap                | bank account / cancelling versus original payment method and refund timelines                                                       |
+| 2      | semantic_fixed   | 3    | vocabulary gap                | bank account / cancelling versus original payment method and refund timelines                                                       |
+| 3      | semantic_section | 1    | vocabulary gap                | forgot / raita versus missing item and replacement                                                                                  |
+| 3      | semantic_fixed   | 1    | vocabulary gap                | forgot / raita versus missing item and replacement                                                                                  |
+| 5      | semantic_section | 1    | vocabulary gap                | debited / did not go through versus deducted / not confirmed                                                                        |
+| 5      | semantic_fixed   | 1    | vocabulary gap                | debited / did not go through versus deducted / not confirmed                                                                        |
+| 6      | semantic_section | 1    | vocabulary gap                | rupee / pay by cash versus INR / Cash on Delivery                                                                                   |
+| 6      | semantic_section | 3    | vocabulary gap                | rupee / pay by cash versus INR / Cash on Delivery                                                                                   |
+| 6      | semantic_fixed   | 1    | vocabulary gap                | rupee / pay by cash versus INR / Cash on Delivery                                                                                   |
+| 6      | semantic_fixed   | 3    | vocabulary gap                | rupee / pay by cash versus INR / Cash on Delivery                                                                                   |
+| 8      | semantic_section | 1    | vocabulary gap                | two coupons together versus one promo code / not combinable                                                                         |
+| 8      | semantic_section | 3    | vocabulary gap                | two coupons together versus one promo code / not combinable                                                                         |
+| 8      | semantic_fixed   | 1    | vocabulary gap                | two coupons together versus one promo code / not combinable                                                                         |
+| 8      | semantic_fixed   | 3    | vocabulary gap                | two coupons together versus one promo code / not combinable                                                                         |
+| 11     | semantic_fixed   | 1    | likely semantic failure cause | A 200-character boundary loses policy context; topical overlap favours F008 over P11; this is an interpretation, not a causal test. |
+| 11     | semantic_fixed   | 3    | likely semantic failure cause | A 200-character boundary loses policy context; topical overlap favours F008 over P11; this is an interpretation, not a causal test. |
+| 12     | semantic_section | 1    | likely semantic failure cause | Shared care/order vocabulary or indirect wording favours P03 over P12; this is an interpretation, not a causal test.                |
+| 12     | semantic_section | 3    | likely semantic failure cause | Shared care/order vocabulary or indirect wording favours P03 over P12; this is an interpretation, not a causal test.                |
+| 12     | semantic_fixed   | 1    | vocabulary gap                | nobody solved / three days versus unresolved for 48 hours / escalation                                                              |
+| 12     | semantic_fixed   | 3    | vocabulary gap                | nobody solved / three days versus unresolved for 48 hours / escalation                                                              |
+
+Retained the full per-question decisions and the comparison graph in this notebook. The failure explanations are qualitative interpretations of vocabulary and chunk boundaries, not causal measurements.
+<!-- END D4 -->
+
+### Interpretation of the measured comparison
+
+Compared ranking quality on the same twelve labelled questions. Hit@1 credits
+the first result; hit@3 credits any of the first three. Both semantic methods
+achieved **10/12 (83.33%) at rank one** and **11/12 (91.67%) within three**.
+Keyword matching achieved **5/12 (41.67%)** and **8/12 (66.67%)**, respectively.
+Semantic retrieval therefore found five additional correct first results and
+three additional correct top-three sets on this benchmark.
+
+The vocabulary-gap examples explain the practical benefit. For question 8,
+“two coupons together” matches the meaning of P08's “one promo code” rule.
+The unstemmed keyword baseline has no retained token overlap, so every section
+ties at zero and the ascending-ID rule returns P01 first. Semantic retrieval
+places P08 first. Similar gaps include “forgot my raita” versus “missing item”
+and “debited” versus “deducted”. No synonym rules were added to the rankings.
+
+Equal aggregate scores do not mean identical errors. Both semantic methods put
+the late-delivery question 1 behind a food-quality passage, although P01 appears
+within three results. Whole sections also miss question 12's escalation policy
+even within three; fixed chunk F015 retrieves P12 first for that question.
+Conversely, whole sections retrieve Gold membership P11 first for question 11,
+while fixed chunks miss it within three and rank the cash-on-delivery passage
+F008 first.
+
+The Gold policy illustrates a likely boundary effect: F013 ends with “free
+delive”, while F014 begins with “ry on orders above 199 INR”. The heading and
+eligibility threshold no longer form one coherent passage. That fragmentation
+and competing payment/delivery vocabulary plausibly explain the fixed-chunk
+miss, but no causal intervention was run. All failure explanations remain
+qualitative interpretations of the observed rankings.
+
+Overlap credit is the prescribed fixed-chunk scoring rule; it does not prove
+that every credited chunk contains all conditions needed to answer a question.
+These twelve supplied questions form a small benchmark, not an independent
+estimate of performance on arbitrary future messages. Kept the mandated section
+store for grounded answers; this comparison does not change the primary
+retrieval algorithm, introduce reranking or claim that retrieval is error-free.
+
+### Completion review
+
+**Gate: PASS — D4.**
+
+| Criterion ID | Requirement                                                               | Verified evidence                                                                                                  | Status | Action needed |
+| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
+| D4.1         | All twelve exact questions and policy labels from Appendix A              | Extracted question/label pairs match the code, export, notebook and pasted rows                                    | PASS   | None          |
+| D4.2         | Both semantic chunkers plus a documented keyword baseline                 | Same cached revision; unique lowercase non-stopword token overlap; stable ascending-ID ties                        | PASS   | None          |
+| D4.3         | Correct hit@1/hit@3 counts and percentages, including fixed overlap       | Independently reproduced 10/11 semantic section hits, 10/11 semantic fixed hits and 5/8 keyword hits out of 12     | PASS   | None          |
+| D4.4         | Complete per-question top-one results and measured graph                  | Twelve rows with all three methods, policy associations and top-three decisions; saved graph inspected             | PASS   | None          |
+| D4.5         | Explain every keyword failure/semantic success and every semantic failure | All 18 vocabulary-gap method/rank records and 6 semantic-failure method/rank records accounted for                 | PASS   | None          |
+| D4.6         | Focused verification and saved evidence                                   | Four executed action cells, no saved errors; 33 D1–D4 tests passed; measured JSON export matches the pasted tables | PASS   | None          |
+
+Ran
+`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py`:
+**33 passed in 3.07 s**, including two D4 tests covering keyword token counts,
+tie-breaking, exact question forwarding, full evaluation arithmetic and fixed
+chunk overlap decisions with non-trained vector stand-ins.
+
+Ran the read-only offline evidence audit:
+
+```powershell
+docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d4_completion.py
+```
+
+The temporary audit aid is ignored. Reusable evaluation remains in
+`src/rag_evaluation.py`, the executed D4 notebook and its focused tests.
+Matched all three pasted tables to both saved notebook output and the JSON
+export. Checked exact queries against Appendix A, then independently recomputed
+rankings with sklearn cosine, keyword counts with explicit token sets, and hit
+credit from source intervals. Checked the completeness of every required
+vocabulary-gap and failure explanation. The graph agrees with the numerical table.
+
+Offline CPU inference reproduced every top-one and top-three ID, policy
+association, hit decision and summary count. The maximum saved-versus-offline
+top-one score difference was **1.9357425279364904e-07**, below 1e-6.
+Preserved the original measured values and export; recorded the small
+cross-environment floating-point difference separately. The export's byte
+SHA-256 is `2617ac37fea684511627ad001b8126ee22327b0791cc033751f00d4c9f0fecb3` for the local Windows CRLF export. The LF-normalized Git copy has SHA-256 `f027c715f98320cc5e1d5964e2201e29deb7f77672fd26b04e9844e29871a774`; only line endings differ, with identical parsed measurements.
+
+Guarded fitting, backward passes, optimizer steps and network connections during
+verification. Preserved all data/model/generator hashes and the D4 notebook's
+original bytes, execution counts, outputs and metadata. No training, download,
+notebook action-cell execution, source edit or canonical artifact replacement
+occurred during the audit.
+
+**Next sub-part: D5 — grounded prompt and deterministic mock.** Run its four
+action cells and inspect the five prompt sections, worked examples, repeated
+answers and word counts. No export switch is needed for D5. Paste the final
+report block into the D5 slot. The public `answer(query)` threshold remains a
+D6 calibration task; D5 supplies context directly for its demonstrations.
 
 ## Part D completion gate
 
-**Gate: Pending.** D1–D3 passed their completion reviews. Retrieval experiments, grounded answers, refusal evaluation and the retrieval-versus-training discussion remain pending their own reviews.
+**Gate: Pending.** D1–D4 passed their completion reviews. Grounded prompts and mock answers, refusal evaluation and the retrieval-versus-training discussion remain pending their own reviews.

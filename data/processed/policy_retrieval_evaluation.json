@@ -1,0 +1,622 @@
+{
+  "store_source_sha256": "263ecec27cb7bd22d93c26fba737dac04c95a214fea5acc87fb9fcc54029dc5e",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "summary": [
+    {
+      "method": "semantic_section",
+      "questions": 12,
+      "hit1_count": 10,
+      "hit1_percent": 83.33333333333333,
+      "hit3_count": 11,
+      "hit3_percent": 91.66666666666667
+    },
+    {
+      "method": "semantic_fixed",
+      "questions": 12,
+      "hit1_count": 10,
+      "hit1_percent": 83.33333333333333,
+      "hit3_count": 11,
+      "hit3_percent": 91.66666666666667
+    },
+    {
+      "method": "keyword_section",
+      "questions": 12,
+      "hit1_count": 5,
+      "hit1_percent": 41.666666666666664,
+      "hit3_count": 8,
+      "hit3_percent": 66.66666666666667
+    }
+  ],
+  "questions": [
+    {
+      "number": 1,
+      "question": "My food reached after an hour, do I get anything for the wait?",
+      "expected": "P01",
+      "semantic_section_top1": "P04",
+      "semantic_section_policies": "P04",
+      "semantic_section_score": 0.44599865229899394,
+      "semantic_section_hit1": false,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P04",
+        "P01",
+        "P03"
+      ],
+      "semantic_fixed_top1": "F005",
+      "semantic_fixed_policies": "P03, P04",
+      "semantic_fixed_score": 0.4104923838612227,
+      "semantic_fixed_hit1": false,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F005",
+        "F001",
+        "F009"
+      ],
+      "keyword_section_top1": "P04",
+      "keyword_section_policies": "P04",
+      "keyword_section_score": 2,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P04",
+        "P01",
+        "P02"
+      ]
+    },
+    {
+      "number": 2,
+      "question": "How long until the money is back in my bank account after cancelling?",
+      "expected": "P02",
+      "semantic_section_top1": "P02",
+      "semantic_section_policies": "P02",
+      "semantic_section_score": 0.5339589542302237,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P02",
+        "P05",
+        "P07"
+      ],
+      "semantic_fixed_top1": "F003",
+      "semantic_fixed_policies": "P02",
+      "semantic_fixed_score": 0.48179962326070674,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F003",
+        "F007",
+        "F009"
+      ],
+      "keyword_section_top1": "P05",
+      "keyword_section_policies": "P05",
+      "keyword_section_score": 1,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": false,
+      "keyword_section_top3": [
+        "P05",
+        "P09",
+        "P01"
+      ]
+    },
+    {
+      "number": 3,
+      "question": "They forgot to include my raita",
+      "expected": "P03",
+      "semantic_section_top1": "P03",
+      "semantic_section_policies": "P03",
+      "semantic_section_score": 0.30798809490234424,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P03",
+        "P11",
+        "P08"
+      ],
+      "semantic_fixed_top1": "F004",
+      "semantic_fixed_policies": "P02, P03",
+      "semantic_fixed_score": 0.27396565378630267,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F004",
+        "F013",
+        "F014"
+      ],
+      "keyword_section_top1": "P01",
+      "keyword_section_policies": "P01",
+      "keyword_section_score": 0,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P01",
+        "P02",
+        "P03"
+      ]
+    },
+    {
+      "number": 4,
+      "question": "The biryani was stone cold and soggy when it arrived",
+      "expected": "P04",
+      "semantic_section_top1": "P04",
+      "semantic_section_policies": "P04",
+      "semantic_section_score": 0.276281770393399,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P04",
+        "P03",
+        "P05"
+      ],
+      "semantic_fixed_top1": "F005",
+      "semantic_fixed_policies": "P03, P04",
+      "semantic_fixed_score": 0.24879781022589562,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F005",
+        "F003",
+        "F004"
+      ],
+      "keyword_section_top1": "P04",
+      "keyword_section_policies": "P04",
+      "keyword_section_score": 1,
+      "keyword_section_hit1": true,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P04",
+        "P01",
+        "P02"
+      ]
+    },
+    {
+      "number": 5,
+      "question": "Amount debited from my UPI but the order did not go through",
+      "expected": "P05",
+      "semantic_section_top1": "P05",
+      "semantic_section_policies": "P05",
+      "semantic_section_score": 0.5190162813740128,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P05",
+        "P06",
+        "P07"
+      ],
+      "semantic_fixed_top1": "F006",
+      "semantic_fixed_policies": "P04, P05",
+      "semantic_fixed_score": 0.47080841297942694,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F006",
+        "F007",
+        "F008"
+      ],
+      "keyword_section_top1": "P02",
+      "keyword_section_policies": "P02",
+      "keyword_section_score": 2,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P02",
+        "P01",
+        "P05"
+      ]
+    },
+    {
+      "number": 6,
+      "question": "Can I pay by cash for a 3000 rupee order?",
+      "expected": "P06",
+      "semantic_section_top1": "P06",
+      "semantic_section_policies": "P06",
+      "semantic_section_score": 0.5506562784125881,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P06",
+        "P08",
+        "P05"
+      ],
+      "semantic_fixed_top1": "F008",
+      "semantic_fixed_policies": "P06, P07",
+      "semantic_fixed_score": 0.49939532870452397,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F008",
+        "F001",
+        "F006"
+      ],
+      "keyword_section_top1": "P01",
+      "keyword_section_policies": "P01",
+      "keyword_section_score": 1,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": false,
+      "keyword_section_top3": [
+        "P01",
+        "P02",
+        "P05"
+      ]
+    },
+    {
+      "number": 7,
+      "question": "I changed my mind right after placing the order, any charge?",
+      "expected": "P07",
+      "semantic_section_top1": "P07",
+      "semantic_section_policies": "P07",
+      "semantic_section_score": 0.40878855144494786,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P07",
+        "P03",
+        "P08"
+      ],
+      "semantic_fixed_top1": "F009",
+      "semantic_fixed_policies": "P07",
+      "semantic_fixed_score": 0.4781360951691563,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F009",
+        "F006",
+        "F015"
+      ],
+      "keyword_section_top1": "P07",
+      "keyword_section_policies": "P07",
+      "keyword_section_score": 3,
+      "keyword_section_hit1": true,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P07",
+        "P01",
+        "P02"
+      ]
+    },
+    {
+      "number": 8,
+      "question": "Can I use two coupons together?",
+      "expected": "P08",
+      "semantic_section_top1": "P08",
+      "semantic_section_policies": "P08",
+      "semantic_section_score": 0.42464951322232236,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P08",
+        "P06",
+        "P07"
+      ],
+      "semantic_fixed_top1": "F010",
+      "semantic_fixed_policies": "P07, P08",
+      "semantic_fixed_score": 0.3795853570501389,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F010",
+        "F009",
+        "F008"
+      ],
+      "keyword_section_top1": "P01",
+      "keyword_section_policies": "P01",
+      "keyword_section_score": 0,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": false,
+      "keyword_section_top3": [
+        "P01",
+        "P02",
+        "P03"
+      ]
+    },
+    {
+      "number": 9,
+      "question": "I got a new SIM and need to update my registered number",
+      "expected": "P09",
+      "semantic_section_top1": "P09",
+      "semantic_section_policies": "P09",
+      "semantic_section_score": 0.49053785718875675,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P09",
+        "P10",
+        "P08"
+      ],
+      "semantic_fixed_top1": "F011",
+      "semantic_fixed_policies": "P08, P09",
+      "semantic_fixed_score": 0.3646235598086765,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F011",
+        "F012",
+        "F013"
+      ],
+      "keyword_section_top1": "P09",
+      "keyword_section_policies": "P09",
+      "keyword_section_score": 2,
+      "keyword_section_hit1": true,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P09",
+        "P10",
+        "P01"
+      ]
+    },
+    {
+      "number": 10,
+      "question": "The app freezes whenever I open the cart",
+      "expected": "P10",
+      "semantic_section_top1": "P10",
+      "semantic_section_policies": "P10",
+      "semantic_section_score": 0.5306210685646404,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P10",
+        "P04",
+        "P06"
+      ],
+      "semantic_fixed_top1": "F013",
+      "semantic_fixed_policies": "P10, P11",
+      "semantic_fixed_score": 0.41098728500368875,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F013",
+        "F012",
+        "F004"
+      ],
+      "keyword_section_top1": "P10",
+      "keyword_section_policies": "P10",
+      "keyword_section_score": 1,
+      "keyword_section_hit1": true,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P10",
+        "P01",
+        "P02"
+      ]
+    },
+    {
+      "number": 11,
+      "question": "Do Gold members pay delivery fee on small orders?",
+      "expected": "P11",
+      "semantic_section_top1": "P11",
+      "semantic_section_policies": "P11",
+      "semantic_section_score": 0.6622872499879853,
+      "semantic_section_hit1": true,
+      "semantic_section_hit3": true,
+      "semantic_section_top3": [
+        "P11",
+        "P06",
+        "P01"
+      ],
+      "semantic_fixed_top1": "F008",
+      "semantic_fixed_policies": "P06, P07",
+      "semantic_fixed_score": 0.4840383578548875,
+      "semantic_fixed_hit1": false,
+      "semantic_fixed_hit3": false,
+      "semantic_fixed_top3": [
+        "F008",
+        "F001",
+        "F009"
+      ],
+      "keyword_section_top1": "P11",
+      "keyword_section_policies": "P11",
+      "keyword_section_score": 4,
+      "keyword_section_hit1": true,
+      "keyword_section_hit3": true,
+      "keyword_section_top3": [
+        "P11",
+        "P06",
+        "P01"
+      ]
+    },
+    {
+      "number": 12,
+      "question": "Nobody solved my issue for three days, who do I talk to?",
+      "expected": "P12",
+      "semantic_section_top1": "P03",
+      "semantic_section_policies": "P03",
+      "semantic_section_score": 0.332236418209423,
+      "semantic_section_hit1": false,
+      "semantic_section_hit3": false,
+      "semantic_section_top3": [
+        "P03",
+        "P10",
+        "P05"
+      ],
+      "semantic_fixed_top1": "F015",
+      "semantic_fixed_policies": "P12",
+      "semantic_fixed_score": 0.3043691777897562,
+      "semantic_fixed_hit1": true,
+      "semantic_fixed_hit3": true,
+      "semantic_fixed_top3": [
+        "F015",
+        "F013",
+        "F004"
+      ],
+      "keyword_section_top1": "P02",
+      "keyword_section_policies": "P02",
+      "keyword_section_score": 1,
+      "keyword_section_hit1": false,
+      "keyword_section_hit3": false,
+      "keyword_section_top3": [
+        "P02",
+        "P11",
+        "P01"
+      ]
+    }
+  ],
+  "analysis": [
+    {
+      "number": 1,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "likely semantic failure cause",
+      "explanation": "Shared care/order vocabulary or indirect wording favours P04 over P01; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 1,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "likely semantic failure cause",
+      "explanation": "A 200-character boundary loses policy context; topical overlap favours F005 over P01; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 2,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "bank account / cancelling versus original payment method and refund timelines"
+    },
+    {
+      "number": 2,
+      "method": "semantic_section",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "bank account / cancelling versus original payment method and refund timelines"
+    },
+    {
+      "number": 2,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "bank account / cancelling versus original payment method and refund timelines"
+    },
+    {
+      "number": 2,
+      "method": "semantic_fixed",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "bank account / cancelling versus original payment method and refund timelines"
+    },
+    {
+      "number": 3,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "forgot / raita versus missing item and replacement"
+    },
+    {
+      "number": 3,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "forgot / raita versus missing item and replacement"
+    },
+    {
+      "number": 5,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "debited / did not go through versus deducted / not confirmed"
+    },
+    {
+      "number": 5,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "debited / did not go through versus deducted / not confirmed"
+    },
+    {
+      "number": 6,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "rupee / pay by cash versus INR / Cash on Delivery"
+    },
+    {
+      "number": 6,
+      "method": "semantic_section",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "rupee / pay by cash versus INR / Cash on Delivery"
+    },
+    {
+      "number": 6,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "rupee / pay by cash versus INR / Cash on Delivery"
+    },
+    {
+      "number": 6,
+      "method": "semantic_fixed",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "rupee / pay by cash versus INR / Cash on Delivery"
+    },
+    {
+      "number": 8,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "two coupons together versus one promo code / not combinable"
+    },
+    {
+      "number": 8,
+      "method": "semantic_section",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "two coupons together versus one promo code / not combinable"
+    },
+    {
+      "number": 8,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "two coupons together versus one promo code / not combinable"
+    },
+    {
+      "number": 8,
+      "method": "semantic_fixed",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "two coupons together versus one promo code / not combinable"
+    },
+    {
+      "number": 11,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "likely semantic failure cause",
+      "explanation": "A 200-character boundary loses policy context; topical overlap favours F008 over P11; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 11,
+      "method": "semantic_fixed",
+      "rank": 3,
+      "kind": "likely semantic failure cause",
+      "explanation": "A 200-character boundary loses policy context; topical overlap favours F008 over P11; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 12,
+      "method": "semantic_section",
+      "rank": 1,
+      "kind": "likely semantic failure cause",
+      "explanation": "Shared care/order vocabulary or indirect wording favours P03 over P12; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 12,
+      "method": "semantic_section",
+      "rank": 3,
+      "kind": "likely semantic failure cause",
+      "explanation": "Shared care/order vocabulary or indirect wording favours P03 over P12; this is an interpretation, not a causal test."
+    },
+    {
+      "number": 12,
+      "method": "semantic_fixed",
+      "rank": 1,
+      "kind": "vocabulary gap",
+      "explanation": "nobody solved / three days versus unresolved for 48 hours / escalation"
+    },
+    {
+      "number": 12,
+      "method": "semantic_fixed",
+      "rank": 3,
+      "kind": "vocabulary gap",
+      "explanation": "nobody solved / three days versus unresolved for 48 hours / escalation"
+    }
+  ]
+}
