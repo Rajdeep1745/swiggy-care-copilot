@@ -1,4 +1,4 @@
-"""E2/E3 routing and validation evidence; imports never execute conversations."""
+"""E2–E4 routing, validation and memory evidence; imports have no run side effects."""
 
 import json
 from typing import Any
@@ -54,27 +54,66 @@ def validation_evidence() -> list[dict[str, Any]]:
     return results
 
 
+def memory_evidence() -> dict[str, Any]:
+    """Demonstrate retention, bounded views, identity extraction and isolation."""
+    session = Memory()
+    turns = [
+        _turn(message, session)
+        for message in (
+            "Hi, I am Leela from Kochi.",
+            "My order ORD000266 was late.",
+            "Will I get compensation?",
+            "What is my name and which order was it?",
+        )
+    ]
+    recalled = session.recall("Which order was late?")
+    # Stress only the history guard; do not add artificial semantic examples.
+    guard = Memory()
+    guard.buffer = [{"role": "user", "text": "word " * 151}]
+    oversized_words = sum(
+        len(row["text"].split()) for row in guard.history_for_prompt()
+    )
+    guard.buffer.append({"role": "AI", "text": "A recent reply."})
+    return {
+        "turns": turns,
+        "key_facts": dict(session.key_facts),
+        "recall_after_four_turns": recalled,
+        "full_messages": len(session.buffer),
+        "vectors": len(session.vector_memory),
+        "oversized_newest_view_words": oversized_words,
+        "view_after_short_reply": guard.history_for_prompt(),
+        "fresh_session_facts": dict(Memory().key_facts),
+        "refusal_storage": "Recorded both sides; whitespace-only turns have no vector. Malformed IDs do not update facts.",
+    }
+
+
 def report_block(part: str, evidence: Any) -> str:
     """Render the complete routing/validation evidence block with no phase-gate claim."""
-    if part not in {"E2", "E3"}:
-        raise ValueError("This helper currently renders E2/E3 evidence only")
+    if part not in {"E2", "E3", "E4"}:
+        raise ValueError("This helper currently renders E2–E4 evidence only")
     body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
-    body += (
-        markdown_table(
-            [
-                {
-                    "turn": index,
-                    "message": row["message"],
-                    "tools": ", ".join(row["tools_called"]),
-                    "history_words": row["memory"]["history_words"],
-                    "older_messages_omitted": row["memory"]["older_messages_omitted"],
-                }
-                for index, row in enumerate(evidence, 1)
-            ]
+    if part == "E4":
+        body += markdown_table(evidence["recall_after_four_turns"]) + "\n\n"
+        body += "Recall scores rank prior user turns; full-message and vector counts describe retention, not prompt-view size.\n\n"
+    else:
+        body += (
+            markdown_table(
+                [
+                    {
+                        "turn": index,
+                        "message": row["message"],
+                        "tools": ", ".join(row["tools_called"]),
+                        "history_words": row["memory"]["history_words"],
+                        "older_messages_omitted": row["memory"][
+                            "older_messages_omitted"
+                        ],
+                    }
+                    for index, row in enumerate(evidence, 1)
+                ]
+            )
+            + "\n\n"
         )
-        + "\n\n"
-    )
-    body += "History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.\n\n"
+        body += "History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.\n\n"
     body += (
         "```json\n"
         + json.dumps(evidence, indent=2, ensure_ascii=False, allow_nan=False)

@@ -2,8 +2,8 @@
 
 ## Status
 
-**E1–E3: PASS.** Reviewed the local tools, routing, validation and actual manual
-notebook outputs. E4–E7 and the Part E gate remain pending execution and review.
+**E1–E4: PASS.** Reviewed tools, routing, validation, three-part memory and actual
+manual notebook outputs. E5–E7 and the Part E gate remain pending execution and review.
 
 ## E1 — Tool dictionaries
 
@@ -43,7 +43,7 @@ the explicit-ID rule. Empty or malformed messages bypass classification.
 | Several explicit well-formed IDs                        | Processed distinct IDs in appearance order with the same three-tool sequence; stopped at the first unknown ID; validated all candidates before starting                         |
 | Lateness/compensation follow-up without explicit ID     | Used remembered `order_id` only for relevant follow-ups; applied the same lookup/compensation/risk sequence                                                                     |
 | Asked remembered identity or order, without explicit ID | Read key facts with `.get()`; first chunk `[MEMORY]`; no action tools                                                                                                           |
-| Asked about earlier discussion, without explicit ID     | Consumed session recall records; first chunk `[MEMORY]` included the returned turn number; real semantic indexing remains E4 work                                               |
+| Asked about earlier discussion, without explicit ID     | Used manual-cosine semantic recall; first chunk `[MEMORY]` included the highest-ranked prior user turn and its actual turn number                                               |
 | Policy topic without relevant order ID                  | `search_policy`; used D6 sufficiency and ranked first source; exact `No policy found for this question.` when insufficient                                                      |
 | Introduction/greeting                                   | Grounded acknowledgement of supplied name/city in `[MEMORY]`                                                                                                                    |
 | No supported intent or evidence                         | Passed insufficient/empty evidence to the deterministic mock for refusal                                                                                                        |
@@ -70,6 +70,37 @@ risk observations and additional retrieved policies remain inspectable in trace
 and context. For mixed intents or multiple IDs, this first-source constraint can
 leave secondary answers out of the text; it does not remove required tool calls.
 Direct controlled refusals handle invalid text and unknown orders.
+
+### E4 — Memory semantics and limits
+
+Kept one process-local `Memory` object per session. `buffer` retains all user/AI
+messages in chronological order. `key_facts` retains supplied name, city and last
+valid mentioned ID without replacing missing facts with empty strings. The name
+parser stops before `from`, separating name and city in an introduction.
+Unknown but well-formed mentioned IDs can replace the last mentioned ID; a later
+lookup still validates existence. Malformed-ID turns never change key facts.
+
+`history_for_prompt()` returns the newest contiguous suffix of whole messages
+within `MAX_CONTEXT_TOKENS=150`, counting whitespace-separated words. It stops at
+the first message that would exceed the limit. An oversized newest message gives
+an empty view, while all full messages, facts and vectors survive. This is a
+history-view budget, not a limit on total prompt size including tool/policy data.
+
+Measured notebook `history_words` on the actual prior-turn view passed into the
+prompt, before storing the current user/AI pair. `older_messages_omitted` compares
+that view with the full prior buffer. For direct refusals, labelled it as the
+available view because no prompt was used. Current query text reaches the prompt
+separately. Stored refused turns on completion; whitespace-only messages have no
+semantic vector because the shared encoder rejects empty input. User-turn numbers
+remain one-based across every recorded turn.
+
+Embedded original nonempty user text with the shared cached 384-dimensional
+MiniLM revision recorded in Part C. `recall(query,k=2)` scores every earlier stored
+user vector with the existing manual cosine implementation, returning actual
+similarities with ties resolved by earlier turn number. Performed recall before
+storing the current query. Never deleted older vectors when shortening the prompt
+view, and never selected a prescribed turn number in production code. No database,
+network LLM, live care action or multi-agent architecture was introduced.
 
 ## Notebook results
 
@@ -853,7 +884,377 @@ recall or full context-window testing. Every available view stayed within 150 wo
 Preserved the full original JSON, table, saved graph and execution counts.
 <!-- E3_RESULTS_END -->
 
+<!-- E4_RESULTS_START -->
+
+### E4 — Manual notebook results
+
+Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.
+
+| turn | text                                    | score              |
+| ---- | --------------------------------------- | ------------------ |
+| 2    | My order ORD000266 was late.            | 0.6986770396277133 |
+| 4    | What is my name and which order was it? | 0.4782230039158466 |
+
+Recall scores rank prior user turns; full-message and vector counts describe retention, not prompt-view size.
+
+```json
+{
+  "turns": [
+    {
+      "turn": 1,
+      "message": "Hi, I am Leela from Kochi.",
+      "tools_called": [],
+      "answer": "Hello. Recorded name: Leela. Recorded city: Kochi. [MEMORY]",
+      "trace": [],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Hi, I am Leela from Kochi.",
+        "order_candidates": [],
+        "category": "late_delivery",
+        "confidence": 0.7487627863883972
+      }
+    },
+    {
+      "turn": 2,
+      "message": "My order ORD000266 was late.",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 30,
+            "actual_delivery_min": 134,
+            "order_value_inr": 406,
+            "membership_level": "Gold",
+            "delay_min": 104
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "delay_min": 104,
+            "compensation_inr": 100,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "risk_probability": 0.6597716212272644,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Hi, I am Leela from Kochi."
+          },
+          {
+            "role": "AI",
+            "text": "Hello. Recorded name: Leela. Recorded city: Kochi. [MEMORY]"
+          }
+        ],
+        "history_words": 14,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 1,
+            "text": "Hi, I am Leela from Kochi.",
+            "score": 0.1686294263097241
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "My order ORD000266 was late.",
+        "order_candidates": ["ORD000266"],
+        "category": "late_delivery",
+        "confidence": 0.9966631531715393
+      }
+    },
+    {
+      "turn": 3,
+      "message": "Will I get compensation?",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 30,
+            "actual_delivery_min": 134,
+            "order_value_inr": 406,
+            "membership_level": "Gold",
+            "delay_min": 104
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "delay_min": 104,
+            "compensation_inr": 100,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "risk_probability": 0.6597716212272644,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Hi, I am Leela from Kochi."
+          },
+          {
+            "role": "AI",
+            "text": "Hello. Recorded name: Leela. Recorded city: Kochi. [MEMORY]"
+          },
+          {
+            "role": "user",
+            "text": "My order ORD000266 was late."
+          },
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          }
+        ],
+        "history_words": 91,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 1,
+            "text": "Hi, I am Leela from Kochi.",
+            "score": 0.09201736582950613
+          },
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was late.",
+            "score": 0.08015900523188796
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Will I get compensation?",
+        "order_candidates": [],
+        "category": "refund_status",
+        "confidence": 0.5972380638122559
+      }
+    },
+    {
+      "turn": 4,
+      "message": "What is my name and which order was it?",
+      "tools_called": [],
+      "answer": "Recorded name: Leela. Recorded order: ORD000266. Recorded city: Kochi. [MEMORY]",
+      "trace": [],
+      "memory": {
+        "history": [
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          },
+          {
+            "role": "user",
+            "text": "Will I get compensation?"
+          },
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          }
+        ],
+        "history_words": 148,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was late.",
+            "score": 0.47187195777841145
+          },
+          {
+            "turn": 1,
+            "text": "Hi, I am Leela from Kochi.",
+            "score": 0.2504186516319256
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "What is my name and which order was it?",
+        "order_candidates": [],
+        "category": "wrong_or_missing_item",
+        "confidence": 0.7276021242141724
+      }
+    }
+  ],
+  "key_facts": {
+    "name": "Leela",
+    "city": "Kochi",
+    "order_id": "ORD000266"
+  },
+  "recall_after_four_turns": [
+    {
+      "turn": 2,
+      "text": "My order ORD000266 was late.",
+      "score": 0.6986770396277133
+    },
+    {
+      "turn": 4,
+      "text": "What is my name and which order was it?",
+      "score": 0.4782230039158466
+    }
+  ],
+  "full_messages": 8,
+  "vectors": 4,
+  "oversized_newest_view_words": 0,
+  "view_after_short_reply": [
+    {
+      "role": "AI",
+      "text": "A recent reply."
+    }
+  ],
+  "fresh_session_facts": {},
+  "refusal_storage": "Recorded both sides; whitespace-only turns have no vector. Malformed IDs do not update facts."
+}
+```
+
+Confirmed the three memory components served different purposes. Key facts
+retained Leela, Kochi and `ORD000266`; the compensation follow-up used the stored
+order ID and fresh order tools to reproduce 104 minutes and INR 100. On that turn,
+semantic recall ranked the introduction (`0.09201736582950613`) above the late-order
+message (`0.08015900523188796`), so the correct compensation response depended on
+the explicit remembered-ID rule rather than the highest semantic match.
+
+Recorded prompt-history sizes of 0, 14, 91 and 148 whitespace-separated words.
+Turn 4 omitted older messages from its view while still naming Leela and
+`ORD000266` from key facts. Preserved all 8 chronological messages and all 4 user
+vectors. The first omitted introduction and its embedding were not deleted.
+The post-session recall query ranked late-order turn 2 first
+(`0.6986770396277133`) and identity/order turn 4 second (`0.4782230039158466`),
+matching the table and saved graph. Cosine scores rank relevance; they are not
+calibrated confidence or proof of policy correctness.
+
+The 151-word newest-message guard returned an empty view, then returned only
+`A recent reply.` when that short reply was appended. It never truncated or
+removed the stored oversized message. A fresh session had no inherited facts.
+Refused turns are retained; whitespace-only input has no semantic vector.
+These checks demonstrate the E4 four-turn example and invariants, not the separate
+prescribed 12-turn E5 conversation. Preserved original measured values, notebook
+outputs and execution counts.
+<!-- E4_RESULTS_END -->
+
 ## Verification and limitations
+
+### E4 review — 13 December 2026
+
+**E4: PASS.** Completed the three-part `Memory` implementation using the shared
+cached 384-dimensional MiniLM model and existing manual cosine function. Kept
+full storage separate from the bounded history view and retained the public
+session interface used by the E2 routing core. Added the prepared memory tests
+and remembered-order integration test; retained all committed routing and
+validation tests. Synthetic-vector stand-ins keep unit tests independent of
+encoder downloads or training. Ran:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_care_memory.py tests/test_care_agent.py -k 'facts_persist or budget_exact or recall_original or compensation_followup'
+```
+
+**4 passed, 19 deselected in 3.02 s.** These focused checks cover fact retention and
+isolation, the exact 150-word boundary, oversized-message handling, vector
+retention after history omission, current-query exclusion, stable cosine ties,
+blank-turn recording and compensation follow-ups. Other tests were outside this
+focused selection, not skipped or weakened.
+
+Independently reproduced the saved notebook evidence offline with the real cached
+encoder. Recomputed recall rankings directly using float64 dot products and norms,
+agreeing with the production manual-cosine results within `1e-12`. Inspected the
+actual pre-record vector store on each recall, confirming returned turn numbers
+preceded the current turn. Checked prompt histories, role pairs, full buffer and
+vector counts, fact persistence and fresh-session isolation. Pasted report JSON
+matched saved evidence exactly; the report-printer output also matched. Maximum
+native/Docker numerical difference was `5.364418029785156e-07` (absolute tolerance
+`1e-6`). Protected data, models and generator hashes stayed unchanged.
+
+Verified the isolated export of exactly the six staged E4 files with the entire
+available suite:
+
+```powershell
+docker compose run --rm care sh -c 'cd .cache/e4_commit_export_20261213 && python -m pytest -q -o cache_dir=/tmp/care-e4-pytest'
+```
+
+**432 passed in 17.28 s.** The independent real-embedding/cosine audit also passed
+against that same export, including history sizes 0/14/91/148, retained storage,
+current-turn exclusion, fresh-session isolation and unchanged protected hashes.
+Used only cached CPU MiniLM inference with offline settings. Local `.cache`
+review helpers and export copies are excluded from Git; committed functions,
+tests and the executed notebook provide the reusable E4 workflow.
+
+Reviewed four executed notebook action cells without saved errors and the recall
+graph. No notebook cell was rerun or its saved output replaced. No fitting,
+training, downloads or external care action occurred. E5–E7 and the Part E gate
+remain pending; this review does not establish the prescribed turn-6 recall in
+E5 or the eight fresh-session E6 scenario results.
 
 ### E3 review — 13 December 2026
 
@@ -982,8 +1383,9 @@ and sufficiency do not establish agent-level correctness on unseen queries.
 
 ## Next step and phase gate
 
-Run `notebooks/27_e4_three_part_memory.ipynb` after its separate preparation.
-Inspect the conversation buffer, retained name/city/order facts and ranked semantic
-recall, including bounded views and session isolation. Full vector-memory code,
-its tests and E4–E7 evidence are excluded from the E3 commit. Complete E4–E7 before
-assessing the Part E gate or beginning Part F.
+Run `notebooks/28_e5_scripted_conversation.ipynb` after its separate preparation.
+Use the exact twelve messages in one new session, inspect all answers, ordered
+traces, history sizes and recall scores, and preserve the full transcript. Check
+turn 3's remembered compensation, turn 11's identity/order facts after history
+omission and turn 12's semantic recall of turn 6. E5–E7 evaluation code, notebooks
+and measured evidence remain outside this E4 commit. The Part E gate is pending.

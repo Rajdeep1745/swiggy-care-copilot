@@ -1,8 +1,9 @@
-"""E2/E3 routing, validation and grounded prompt tests without training."""
+"""E2–E4 routing, validation and memory integration tests without training."""
 
 from copy import deepcopy
 import json
 
+import numpy as np
 import pytest
 
 from src import agent, memory, tools
@@ -10,6 +11,9 @@ from src import agent, memory, tools
 
 @pytest.fixture
 def environment(monkeypatch):
+    monkeypatch.setattr(
+        memory, "encode_texts", lambda texts, **kwargs: np.ones((len(texts), 384))
+    )
     monkeypatch.setattr(agent, "classify_ticket", lambda text: ("refund_status", 0.8))
     calls = []
     for name in (
@@ -185,3 +189,22 @@ def test_unknown_order_short_circuits_actual_calls(environment):
     result = agent.run_agent("ORD999999 never reached me", memory.Memory())
     assert environment == [("get_order_details", "ORD999999")]
     assert len(result["trace"]) == 1 and "not found" in result["answer"]
+
+
+def test_compensation_followup_facts_and_policy_independence(environment):
+    session = memory.Memory()
+    agent.run_agent("Hi, I am Aarav from Pune.", session)
+    agent.run_agent("My order ORD000266 was late.", session)
+    environment.clear()
+    result = agent.run_agent("Will I get compensation for it?", session)
+    assert environment[0] == ("get_order_details", "ORD000266")
+    assert all(value in result["answer"] for value in ("ORD000266", "104", "100"))
+    environment.clear()
+    fact = agent.run_agent(
+        "Remind me which order I complained about and what is my name?", session
+    )
+    assert environment == []
+    assert all(value in fact["answer"] for value in ("Aarav", "ORD000266", "[MEMORY]"))
+    result = agent.run_agent("How long does a card refund take?", session)
+    assert [name for name, _ in environment] == ["search_policy"]
+    assert "[P02]" in result["answer"]
