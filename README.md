@@ -7,8 +7,8 @@ classification, policy retrieval and a deterministic care agent with memory.
 The project uses the supplied synthetic orders, tickets and policy handbook.
 It runs locally on CPU without a paid API or external LLM.
 
-Parts A–E are implemented. Part F's FastAPI interface and final API documentation
-are not implemented yet.
+Parts A–E are complete. Part F's API is implemented and its live health response
+is verified. Live POST evidence, benchmarks and the Part F gate remain pending.
 
 | Result                                 | Measured value                              |
 | -------------------------------------- | ------------------------------------------- |
@@ -38,8 +38,8 @@ docker compose run --rm care python -m pip check
 ```
 
 The `care` service mounts the repository at `/app` and keeps downloaded MiniLM
-weights in the `embedding_cache` volume. The project uses CPU PyTorch. No API
-ports are currently published.
+weights in the `embedding_cache` volume. The project uses CPU PyTorch. API
+serving publishes port 8000 only on host loopback.
 
 For native Windows execution:
 
@@ -64,6 +64,29 @@ get_embedding_model(
 
 Subsequent inference uses the local cache. Package versions are pinned in
 `requirements.txt`; notebooks have a separate optional requirements file.
+
+Start the local API in a dedicated terminal from the repository root:
+
+```powershell
+docker compose up care
+```
+
+The existing image reads source changes through the bind mount; rebuild when
+the Dockerfile or dependencies change. One Uvicorn worker listens inside the
+container on `0.0.0.0:8000`; host access is restricted to `127.0.0.1:8000`.
+For native serving in the pinned environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Open `http://127.0.0.1:8000/docs` for the request schemas. The four application
+routes are `GET /health` and `POST /predict-risk`, `/triage`, `/ask`.
+Risk requests contain all cleaned fields except the target. Triage accepts
+`{"text":"my order is late"}`; ask accepts
+`{"message":"My order ORD000266 was late.","session_id":"care-demo"}`.
+Reuse that session ID for a follow-up. Sessions are process-local, reset on
+restart and cannot be shared across workers. Stop the server with Ctrl+C.
 
 ## How to reproduce
 
