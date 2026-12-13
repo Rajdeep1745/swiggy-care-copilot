@@ -1,4 +1,4 @@
-"""E2 routing evidence; imports never run conversations or train models."""
+"""E2/E3 routing and validation evidence; imports never execute conversations."""
 
 import json
 from typing import Any
@@ -32,10 +32,32 @@ def routing_evidence() -> list[dict[str, Any]]:
     ]
 
 
+def validation_evidence() -> list[dict[str, Any]]:
+    """Collect refusals, punctuation handling and malformed-ID precedence."""
+    results = [
+        _turn(message, Memory())
+        for message in (
+            "Where is ORD00026?",
+            "",
+            "   ",
+            "ORD999999 never reached me",
+            "Check (ORD000002).",
+            "ORD000002 and ORD00026",
+            "ORD0000027",
+            "ORDABC123",
+            "ord000002",
+        )
+    ]
+    session = Memory()
+    _turn("My order ORD000266 was late.", session)
+    results.append(_turn("Where is ORD00026?", session))
+    return results
+
+
 def report_block(part: str, evidence: Any) -> str:
-    """Render the complete E2 evidence block with no phase-gate claim."""
-    if part != "E2":
-        raise ValueError("This helper currently renders E2 evidence only")
+    """Render the complete routing/validation evidence block with no phase-gate claim."""
+    if part not in {"E2", "E3"}:
+        raise ValueError("This helper currently renders E2/E3 evidence only")
     body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
     body += (
         markdown_table(
@@ -59,4 +81,4 @@ def report_block(part: str, evidence: Any) -> str:
         + "\n```"
     )
     body += "\n\nReview failed checks or unexpected answers before declaring this sub-part complete. Policy source citations do not establish policy applicability."
-    return f"<!-- E2_RESULTS_START -->\n### E2 — Manual notebook results\n\n{body}\n<!-- E2_RESULTS_END -->"
+    return f"<!-- {part}_RESULTS_START -->\n### {part} — Manual notebook results\n\n{body}\n<!-- {part}_RESULTS_END -->"

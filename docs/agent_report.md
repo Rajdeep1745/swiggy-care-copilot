@@ -2,8 +2,8 @@
 
 ## Status
 
-**E1–E2: PASS.** Reviewed the local tools, routing and actual manual notebook
-outputs. E3–E7 and the Part E gate remain pending execution and review.
+**E1–E3: PASS.** Reviewed the local tools, routing, validation and actual manual
+notebook outputs. E4–E7 and the Part E gate remain pending execution and review.
 
 ## E1 — Tool dictionaries
 
@@ -527,7 +527,375 @@ hashes were unchanged. The fresh corrected policy trace is recorded below.
 
 <!-- E2_RESULTS_END -->
 
+<!-- E3_RESULTS_START -->
+
+### E3 — Manual notebook results
+
+Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.
+
+| turn | message                    | tools                                                            | history_words | older_messages_omitted |
+| ---- | -------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------- |
+| 1    | Where is ORD00026?         |                                                                  | 0             | False                  |
+| 2    |                            |                                                                  | 0             | False                  |
+| 3    |                            |                                                                  | 0             | False                  |
+| 4    | ORD999999 never reached me | get_order_details                                                | 0             | False                  |
+| 5    | Check (ORD000002).         | get_order_details, check_delay_compensation, predict_refund_risk | 0             | False                  |
+| 6    | ORD000002 and ORD00026     |                                                                  | 0             | False                  |
+| 7    | ORD0000027                 |                                                                  | 0             | False                  |
+| 8    | ORDABC123                  |                                                                  | 0             | False                  |
+| 9    | ord000002                  |                                                                  | 0             | False                  |
+| 10   | Where is ORD00026?         |                                                                  | 77            | False                  |
+
+History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.
+
+```json
+[
+  {
+    "turn": 1,
+    "message": "Where is ORD00026?",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "Where is ORD00026?",
+      "order_candidates": ["ORD00026"],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "",
+      "order_candidates": [],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "   ",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "   ",
+      "order_candidates": [],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "ORD999999 never reached me",
+    "tools_called": ["get_order_details"],
+    "answer": "Sorry, Order ORD999999 was not found. Please check the order ID.",
+    "trace": [
+      {
+        "thought": "Validate order existence before other actions.",
+        "action": "get_order_details",
+        "action_input": {
+          "order_id": "ORD999999"
+        },
+        "observation": {
+          "error": "Order ORD999999 was not found."
+        }
+      }
+    ],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "ORD999999 never reached me",
+      "order_candidates": ["ORD999999"],
+      "category": "late_delivery",
+      "confidence": 0.9998095631599426
+    }
+  },
+  {
+    "turn": 1,
+    "message": "Check (ORD000002).",
+    "tools_called": [
+      "get_order_details",
+      "check_delay_compensation",
+      "predict_refund_risk"
+    ],
+    "answer": "Order ORD000002 had a delay of 8 minutes. Calculated synthetic wallet credit eligibility: INR 0. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+    "trace": [
+      {
+        "thought": "Validate order existence before other actions.",
+        "action": "get_order_details",
+        "action_input": {
+          "order_id": "ORD000002"
+        },
+        "observation": {
+          "order_id": "ORD000002",
+          "city": "Hyderabad",
+          "payment_mode": "UPI",
+          "promised_eta_min": 29,
+          "actual_delivery_min": 37,
+          "order_value_inr": 688,
+          "membership_level": "Silver",
+          "delay_min": 8
+        }
+      },
+      {
+        "thought": "Apply P01 regardless of ticket category.",
+        "action": "check_delay_compensation",
+        "action_input": {
+          "order_id": "ORD000002"
+        },
+        "observation": {
+          "order_id": "ORD000002",
+          "delay_min": 8,
+          "compensation_inr": 0,
+          "policy_id": "P01"
+        }
+      },
+      {
+        "thought": "Provide proactive risk review separately from compensation.",
+        "action": "predict_refund_risk",
+        "action_input": {
+          "order_id": "ORD000002"
+        },
+        "observation": {
+          "order_id": "ORD000002",
+          "risk_probability": 0.08586622029542923,
+          "threshold": 0.2,
+          "flag": false
+        }
+      }
+    ],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "prior-turn view passed to prompt",
+      "recalled": [],
+      "prompt_used": true
+    },
+    "perception": {
+      "raw_text": "Check (ORD000002).",
+      "order_candidates": ["ORD000002"],
+      "category": "wrong_or_missing_item",
+      "confidence": 0.4930219054222107
+    }
+  },
+  {
+    "turn": 1,
+    "message": "ORD000002 and ORD00026",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "ORD000002 and ORD00026",
+      "order_candidates": ["ORD000002", "ORD00026"],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "ORD0000027",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "ORD0000027",
+      "order_candidates": ["ORD0000027"],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "ORDABC123",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "ORDABC123",
+      "order_candidates": ["ORDABC123"],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 1,
+    "message": "ord000002",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [],
+      "history_words": 0,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "ord000002",
+      "order_candidates": ["ord000002"],
+      "category": null,
+      "confidence": null
+    }
+  },
+  {
+    "turn": 2,
+    "message": "Where is ORD00026?",
+    "tools_called": [],
+    "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+    "trace": [],
+    "memory": {
+      "history": [
+        {
+          "role": "user",
+          "text": "My order ORD000266 was late."
+        },
+        {
+          "role": "AI",
+          "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+        }
+      ],
+      "history_words": 77,
+      "older_messages_omitted": false,
+      "history_measurement": "available view; no prompt used",
+      "recalled": [],
+      "prompt_used": false
+    },
+    "perception": {
+      "raw_text": "Where is ORD00026?",
+      "order_candidates": ["ORD00026"],
+      "category": null,
+      "confidence": null
+    }
+  }
+]
+```
+
+Confirmed all ten displayed validation examples. Malformed `ORD00026`, empty
+text and whitespace-only text produced polite refusals with zero tools. Unknown
+`ORD999999` called `get_order_details` exactly once, returned its not-found error
+and stopped before compensation, risk or policy search. The valid punctuated
+`(ORD000002)` control called lookup → compensation → risk and reported its actual
+8-minute delay and INR 0 eligibility.
+
+Rejected the mixed valid/malformed pair before acting, the seven-digit suffix,
+alphanumeric ID and lowercase ID. In the final case, a preceding real turn had
+stored `ORD000266`; the explicit malformed `ORD00026` still produced zero tools
+and left that remembered ID intact. The setup turn itself used the three normal
+order tools; those are not calls made by the displayed refusal.
+
+The summary `turn` column indexes examples, not one continuous conversation.
+The first nine examples started fresh sessions; the last displayed result is
+user turn 2 after setup. Its 77 words count the available prior history, while
+`prompt_used=false` confirms that history was not passed into a refusal prompt.
+The graph therefore shows an available view for refusals, not proof of semantic
+recall or full context-window testing. Every available view stayed within 150 words.
+Preserved the full original JSON, table, saved graph and execution counts.
+<!-- E3_RESULTS_END -->
+
 ## Verification and limitations
+
+### E3 review — 13 December 2026
+
+**E3: PASS.** Reproduced all ten pasted results with actual local tools and the
+saved classifier. Compared spies around every tool invocation with the returned
+trace for all eleven executed turns, including the separate setup turn. Verified
+zero actual actions for malformed/empty input, lookup-only short circuiting for
+the unknown order, punctuation handling and remembered-ID precedence. Direct order
+tools returned error dictionaries for `None`, empty, malformed and unknown IDs.
+No routing code change was required; E3 formalized validation already in the E2
+core. Ran the focused tests:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_care_agent.py -k 'invalid_input or unknown_order'
+```
+
+**8 passed, 12 deselected in 2.84 s.** Deselected tests belong to other prepared
+sub-parts. The offline inference audit matched pasted JSON exactly with saved
+notebook evidence, reproduced the report-printer output and found a maximum
+native/Docker numerical difference of `3.5762786865234375e-07` (absolute tolerance
+`1e-6`). Kept original measured values. Protected data, model and generator hashes
+were unchanged. Reviewed four executed action cells without saved errors and the
+saved graph; no notebook cell was rerun or its outputs replaced. No training,
+fitting, downloads or external action occurred.
+
+Verified the exact staged E3 snapshot, excluding full semantic memory and later
+uncommitted files, with the entire available suite:
+
+```powershell
+docker compose run --rm care sh -c 'cd .cache/e3_commit_export_20261213 && python -m pytest -q -o cache_dir=/tmp/care-e3-pytest'
+```
+
+**428 passed in 15.69 s.** The temporary container cache avoided the prior export
+cache-write warning without skipping tests. The offline call-spy/evidence audit
+also passed against the same snapshot and basic committed session interface.
+Local `.cache` audit/export helpers remain excluded; the committed tests, helper
+functions and executed notebook provide the reusable validation workflow.
+
+The E3 commit includes only validation evidence helpers, validation tests, the
+executed notebook and this report update. Full vector memory, its tests and
+E4–E7 evaluations remain outside this commit. The committed basic E2 session
+interface is sufficient for these checks; semantic memory remains an E4 task.
 
 ### E2 review — 13 December 2026
 
@@ -614,8 +982,8 @@ and sufficiency do not establish agent-level correctness on unseen queries.
 
 ## Next step and phase gate
 
-Run `notebooks/26_e3_validation_and_tool_order.ipynb` after its separate
-preparation. Inspect malformed/empty messages for zero actions and unknown orders
-for lookup-only short circuiting. E3-specific tests, full semantic memory, the
-12-turn conversation, eight scenarios and rationale remain outside the E2 commit.
-Complete E3–E7 before assessing the Part E gate or beginning Part F.
+Run `notebooks/27_e4_three_part_memory.ipynb` after its separate preparation.
+Inspect the conversation buffer, retained name/city/order facts and ranked semantic
+recall, including bounded views and session isolation. Full vector-memory code,
+its tests and E4–E7 evidence are excluded from the E3 commit. Complete E4–E7 before
+assessing the Part E gate or beginning Part F.

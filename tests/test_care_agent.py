@@ -1,4 +1,4 @@
-"""E2 routing, ordered actions and grounded prompt tests without training."""
+"""E2/E3 routing, validation and grounded prompt tests without training."""
 
 from copy import deepcopy
 import json
@@ -158,3 +158,30 @@ def test_prompt_contains_observations_facts_history_and_recall(
         for value in ("tool_results", "key_facts", "buffer", "recalled", "Mira")
     )
     assert result["memory"]["history_words"] <= 150
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "  ",
+        "ORD00026",
+        "ORD0002667",
+        "ord000266",
+        "ORDABC123",
+        "ORD000266 and ORD00026",
+    ],
+)
+def test_invalid_input_zero_actual_tools(environment, text):
+    session = memory.Memory()
+    session.key_facts["order_id"] = "ORD000266"
+    result = agent.run_agent(text, session)
+    assert result["trace"] == [] and environment == []
+    assert "Please" in result["answer"]
+    assert session.key_facts["order_id"] == "ORD000266"
+
+
+def test_unknown_order_short_circuits_actual_calls(environment):
+    result = agent.run_agent("ORD999999 never reached me", memory.Memory())
+    assert environment == [("get_order_details", "ORD999999")]
+    assert len(result["trace"]) == 1 and "not found" in result["answer"]
