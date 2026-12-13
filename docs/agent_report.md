@@ -2,8 +2,8 @@
 
 ## Status
 
-**E1–E5: PASS.** Reviewed tools, routing, validation, memory and the prescribed
-twelve-turn session. E6–E7 and the Part E gate remain pending execution and review.
+**E1–E6: PASS.** Reviewed tools, routing, validation, memory, the twelve-turn
+session and all eight scenarios. E7 and the Part E gate remain pending review.
 
 ## E1 — Tool dictionaries
 
@@ -2218,7 +2218,671 @@ Preserved the complete transcript, all traces, recall scores, measured table,
 saved history graph and execution counts. No routing or memory fix was required.
 <!-- E5_RESULTS_END -->
 
+<!-- E6_RESULTS_START -->
+
+### E6 — Manual notebook results
+
+Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.
+
+| scenario | message                                         | tools                                                            | promised | actual | delay_min | compensation_inr | policy_id | expected_delay | expected_inr | expected                           | match |
+| -------- | ----------------------------------------------- | ---------------------------------------------------------------- | -------- | ------ | --------- | ---------------- | --------- | -------------- | ------------ | ---------------------------------- | ----- |
+| 1        | ORD000266 was delivered so late, what do I get? | get_order_details, check_delay_compensation, predict_refund_risk | 30       | 134    | 104       | 100              | P01       | 104            | 100          | P01 order calculation              | True  |
+| 2        | Order ORD000047 arrived late                    | get_order_details, check_delay_compensation, predict_refund_risk | 41       | 99     | 58        | 50               | P01       | 58             | 50           | P01 order calculation              | True  |
+| 3        | ORD000009 reached after a long wait             | get_order_details, check_delay_compensation, predict_refund_risk | 37       | 67     | 30        | 50               | P01       | 30             | 50           | P01 order calculation              | True  |
+| 4        | ORD000001 was a bit late                        | get_order_details, check_delay_compensation, predict_refund_risk | 31       | 60     | 29        | 0                | P01       | 29             | 0            | P01 order calculation              | True  |
+| 5        | ORD000002 was fine, just checking the status    | get_order_details, check_delay_compensation, predict_refund_risk | 29       | 37     | 8         | 0                | P01       | 8              | 0            | P01 order calculation              | True  |
+| 6        | ORD999999 never reached me                      | get_order_details                                                | None     | None   | None      | None             | None      | None           | None         | lookup only; not found             | True  |
+| 7        | Where is ORD00026?                              |                                                                  | None     | None   | None      | None             | None      | None           | None         | zero tools; malformed              | True  |
+| 8        | How long does a card refund take?               | search_policy                                                    | None     | None   | None      | None             | P02       | None           | None         | search only; P02 5–7 business days | True  |
+
+Matched 8/8 prescribed scenarios. Order rows compare actual times and P01 amounts; refusal rows check action counts; the card-refund row checks P02 separately.
+
+```json
+{
+  "table": [
+    {
+      "scenario": 1,
+      "message": "ORD000266 was delivered so late, what do I get?",
+      "tools": "get_order_details, check_delay_compensation, predict_refund_risk",
+      "promised": 30,
+      "actual": 134,
+      "delay_min": 104,
+      "compensation_inr": 100,
+      "policy_id": "P01",
+      "expected_delay": 104,
+      "expected_inr": 100,
+      "expected": "P01 order calculation",
+      "match": true
+    },
+    {
+      "scenario": 2,
+      "message": "Order ORD000047 arrived late",
+      "tools": "get_order_details, check_delay_compensation, predict_refund_risk",
+      "promised": 41,
+      "actual": 99,
+      "delay_min": 58,
+      "compensation_inr": 50,
+      "policy_id": "P01",
+      "expected_delay": 58,
+      "expected_inr": 50,
+      "expected": "P01 order calculation",
+      "match": true
+    },
+    {
+      "scenario": 3,
+      "message": "ORD000009 reached after a long wait",
+      "tools": "get_order_details, check_delay_compensation, predict_refund_risk",
+      "promised": 37,
+      "actual": 67,
+      "delay_min": 30,
+      "compensation_inr": 50,
+      "policy_id": "P01",
+      "expected_delay": 30,
+      "expected_inr": 50,
+      "expected": "P01 order calculation",
+      "match": true
+    },
+    {
+      "scenario": 4,
+      "message": "ORD000001 was a bit late",
+      "tools": "get_order_details, check_delay_compensation, predict_refund_risk",
+      "promised": 31,
+      "actual": 60,
+      "delay_min": 29,
+      "compensation_inr": 0,
+      "policy_id": "P01",
+      "expected_delay": 29,
+      "expected_inr": 0,
+      "expected": "P01 order calculation",
+      "match": true
+    },
+    {
+      "scenario": 5,
+      "message": "ORD000002 was fine, just checking the status",
+      "tools": "get_order_details, check_delay_compensation, predict_refund_risk",
+      "promised": 29,
+      "actual": 37,
+      "delay_min": 8,
+      "compensation_inr": 0,
+      "policy_id": "P01",
+      "expected_delay": 8,
+      "expected_inr": 0,
+      "expected": "P01 order calculation",
+      "match": true
+    },
+    {
+      "scenario": 6,
+      "message": "ORD999999 never reached me",
+      "tools": "get_order_details",
+      "promised": null,
+      "actual": null,
+      "delay_min": null,
+      "compensation_inr": null,
+      "policy_id": null,
+      "expected_delay": null,
+      "expected_inr": null,
+      "expected": "lookup only; not found",
+      "match": true
+    },
+    {
+      "scenario": 7,
+      "message": "Where is ORD00026?",
+      "tools": "",
+      "promised": null,
+      "actual": null,
+      "delay_min": null,
+      "compensation_inr": null,
+      "policy_id": null,
+      "expected_delay": null,
+      "expected_inr": null,
+      "expected": "zero tools; malformed",
+      "match": true
+    },
+    {
+      "scenario": 8,
+      "message": "How long does a card refund take?",
+      "tools": "search_policy",
+      "promised": null,
+      "actual": null,
+      "delay_min": null,
+      "compensation_inr": null,
+      "policy_id": "P02",
+      "expected_delay": null,
+      "expected_inr": null,
+      "expected": "search only; P02 5–7 business days",
+      "match": true
+    }
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "message": "ORD000266 was delivered so late, what do I get?",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 30,
+            "actual_delivery_min": 134,
+            "order_value_inr": 406,
+            "membership_level": "Gold",
+            "delay_min": 104
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "delay_min": 104,
+            "compensation_inr": 100,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "risk_probability": 0.6597716212272644,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "ORD000266 was delivered so late, what do I get?",
+        "order_candidates": ["ORD000266"],
+        "category": "wrong_or_missing_item",
+        "confidence": 0.6918209195137024
+      }
+    },
+    {
+      "turn": 1,
+      "message": "Order ORD000047 arrived late",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000047 had a delay of 58 minutes. Calculated synthetic wallet credit eligibility: INR 50. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000047"
+          },
+          "observation": {
+            "order_id": "ORD000047",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 41,
+            "actual_delivery_min": 99,
+            "order_value_inr": 751,
+            "membership_level": "Silver",
+            "delay_min": 58
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000047"
+          },
+          "observation": {
+            "order_id": "ORD000047",
+            "delay_min": 58,
+            "compensation_inr": 50,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000047"
+          },
+          "observation": {
+            "order_id": "ORD000047",
+            "risk_probability": 0.5568739771842957,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Order ORD000047 arrived late",
+        "order_candidates": ["ORD000047"],
+        "category": "late_delivery",
+        "confidence": 0.9997898936271667
+      }
+    },
+    {
+      "turn": 1,
+      "message": "ORD000009 reached after a long wait",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000009 had a delay of 30 minutes. Calculated synthetic wallet credit eligibility: INR 50. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000009"
+          },
+          "observation": {
+            "order_id": "ORD000009",
+            "city": "Coimbatore",
+            "payment_mode": "Card",
+            "promised_eta_min": 37,
+            "actual_delivery_min": 67,
+            "order_value_inr": 204,
+            "membership_level": "Gold",
+            "delay_min": 30
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000009"
+          },
+          "observation": {
+            "order_id": "ORD000009",
+            "delay_min": 30,
+            "compensation_inr": 50,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000009"
+          },
+          "observation": {
+            "order_id": "ORD000009",
+            "risk_probability": 0.3145766854286194,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "ORD000009 reached after a long wait",
+        "order_candidates": ["ORD000009"],
+        "category": "late_delivery",
+        "confidence": 0.999993085861206
+      }
+    },
+    {
+      "turn": 1,
+      "message": "ORD000001 was a bit late",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000001 had a delay of 29 minutes. Calculated synthetic wallet credit eligibility: INR 0. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000001"
+          },
+          "observation": {
+            "order_id": "ORD000001",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 31,
+            "actual_delivery_min": 60,
+            "order_value_inr": 334,
+            "membership_level": "Gold",
+            "delay_min": 29
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000001"
+          },
+          "observation": {
+            "order_id": "ORD000001",
+            "delay_min": 29,
+            "compensation_inr": 0,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000001"
+          },
+          "observation": {
+            "order_id": "ORD000001",
+            "risk_probability": 0.12993603944778442,
+            "threshold": 0.2,
+            "flag": false
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "ORD000001 was a bit late",
+        "order_candidates": ["ORD000001"],
+        "category": "late_delivery",
+        "confidence": 0.9661998748779297
+      }
+    },
+    {
+      "turn": 1,
+      "message": "ORD000002 was fine, just checking the status",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000002 had a delay of 8 minutes. Calculated synthetic wallet credit eligibility: INR 0. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000002"
+          },
+          "observation": {
+            "order_id": "ORD000002",
+            "city": "Hyderabad",
+            "payment_mode": "UPI",
+            "promised_eta_min": 29,
+            "actual_delivery_min": 37,
+            "order_value_inr": 688,
+            "membership_level": "Silver",
+            "delay_min": 8
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000002"
+          },
+          "observation": {
+            "order_id": "ORD000002",
+            "delay_min": 8,
+            "compensation_inr": 0,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000002"
+          },
+          "observation": {
+            "order_id": "ORD000002",
+            "risk_probability": 0.08586622029542923,
+            "threshold": 0.2,
+            "flag": false
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "ORD000002 was fine, just checking the status",
+        "order_candidates": ["ORD000002"],
+        "category": "late_delivery",
+        "confidence": 0.9537574648857117
+      }
+    },
+    {
+      "turn": 1,
+      "message": "ORD999999 never reached me",
+      "tools_called": ["get_order_details"],
+      "answer": "Sorry, Order ORD999999 was not found. Please check the order ID.",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD999999"
+          },
+          "observation": {
+            "error": "Order ORD999999 was not found."
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "available view; no prompt used",
+        "recalled": [],
+        "prompt_used": false
+      },
+      "perception": {
+        "raw_text": "ORD999999 never reached me",
+        "order_candidates": ["ORD999999"],
+        "category": "late_delivery",
+        "confidence": 0.9998095631599426
+      }
+    },
+    {
+      "turn": 1,
+      "message": "Where is ORD00026?",
+      "tools_called": [],
+      "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+      "trace": [],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "available view; no prompt used",
+        "recalled": [],
+        "prompt_used": false
+      },
+      "perception": {
+        "raw_text": "Where is ORD00026?",
+        "order_candidates": ["ORD00026"],
+        "category": null,
+        "confidence": null
+      }
+    },
+    {
+      "turn": 1,
+      "message": "How long does a card refund take?",
+      "tools_called": ["search_policy"],
+      "answer": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "How long does a card refund take?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P02",
+                "text": "## P02 - Refund Timelines\nApproved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed.\n\n",
+                "start": 329,
+                "end": 607,
+                "score": 0.7221833825128503
+              },
+              {
+                "id": "P01",
+                "text": "## P01 - Late Delivery Compensation\nWhen an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request.\n\n",
+                "start": 24,
+                "end": 329,
+                "score": 0.3789564937158865
+              },
+              {
+                "id": "P05",
+                "text": "## P05 - Failed Payments with Amount Deducted\nIf money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.\n\n",
+                "start": 1095,
+                "end": 1363,
+                "score": 0.3723877040517075
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "How long does a card refund take?",
+        "order_candidates": [],
+        "category": "refund_status",
+        "confidence": 0.9906283020973206
+      }
+    }
+  ],
+  "all_matched": true
+}
+```
+
+Confirmed all eight prescribed scenarios in separate fresh sessions. The five
+found orders reproduced promised/actual times of 30/134, 41/99, 37/67, 31/60 and
+29/37 minutes. Their signed delays were 104, 58, 30, 29 and 8 minutes; P01 produced
+INR 100, 50, 50, 0 and 0. The 30-minute and 29-minute rows verify the inclusive
+eligibility boundary. Each found order used lookup → compensation → risk even
+when the message only asked for status. Kept model risk separate from the P01
+calculation; neither result approved/rejected a refund or issued a payment.
+
+Unknown `ORD999999` triggered exactly one lookup and a polite not-found refusal.
+Malformed `ORD00026` triggered no tools. Their null calculation fields mean no
+compensation was computed, rather than an INR 0 eligibility result. The final
+scenario used only `search_policy`, ranked P02 first and correctly stated that
+card refunds take 5–7 business days after approval. Verified that complete wording
+in addition to the source tag.
+
+All eight results were user turn 1 with empty history and recall; runtime checks
+confirmed eight distinct session objects. Recorded 17 action-tool calls: fifteen
+for the five found orders, one for the unknown lookup and one for policy search.
+The expected-versus-measured graph matched the five valid-order table rows.
+Preserved all eight table rows, expected values, match flags, actual answers,
+traces, saved figure and execution counts. The 8/8 result applies to the supplied
+scenarios, not generalization to unseen requests. No agent/tool fix was required.
+<!-- E6_RESULTS_END -->
+
 ## Verification and limitations
+
+### E6 review — 13 December 2026
+
+**E6: PASS.** Verified every prescribed message, fresh-session isolation, real
+order arithmetic, policy IDs, response text and exact action order. Added focused
+saved-evidence tests for all eight messages/results, empty prior memory, trace
+shape, compensation/risk separation, the two refusal paths, complete card-refund
+wording and report/table/printer consistency. Added public
+`check_delay_compensation` boundary tests using synthetic lookup stand-ins at
+−5, 29, 30, 59 and 60 minutes; these preserved signed delay and returned INR
+0, 0, 50, 50 and 100. No canonical order was changed. Ran:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_agent_scenarios.py
+```
+
+**8 passed in 2.57 s.** Independently reproduced all eight scenarios through real
+cached inference and compared every actual call with trace action/input/output.
+Confirmed eight distinct fresh sessions and all 17 expected calls. Rechecked the
+five order rows directly against `orders_clean.csv`, independently calculated P01
+amounts, and checked polite refusals plus P02's 5–7 business days after approval.
+All eight match flags remained true. Pasted report JSON matched the saved notebook
+exactly, and the report printer reproduced its saved final cell.
+
+Verified the isolated export of exactly the four staged E6 files with the full
+available suite:
+
+```powershell
+docker compose run --rm care sh -c 'cd .cache/e6_commit_export_20261213 && python -m pytest -q -o cache_dir=/tmp/care-e6-pytest'
+```
+
+**443 passed in 17.02 s.** The independent offline scenario audit also passed
+against that same export: eight distinct fresh sessions, all eight matches, all
+17 actual tool calls, canonical order arithmetic, both refusal contracts and
+complete P02 card-refund wording. Protected hashes stayed unchanged. No E7 code
+was needed. Local `.cache` review/export helpers are excluded; committed tests,
+evidence functions and the executed notebook provide the reusable E6 workflow.
+
+Maximum native/Docker numerical difference was `5.960464477539063e-08`, in scenario
+1's classifier confidence (absolute tolerance `1e-6`). Kept original measured
+values and identical answers. Protected data, models and generator hashes were
+unchanged. Reviewed four executed action cells without saved errors and the
+compensation graph; no notebook cell was rerun or its outputs replaced. No
+fitting, training, downloads or external care action occurred. E7 and the Part E
+gate remain pending; this review does not authorize Part F.
 
 ### E5 review — 13 December 2026
 
@@ -2441,8 +3105,9 @@ and sufficiency do not establish agent-level correctness on unseen queries.
 
 ## Next step and phase gate
 
-Run `notebooks/29_e6_fresh_session_scenarios.ipynb` after its separate preparation.
-Evaluate the eight exact messages with a new session for each. Compare delivery
-times and compensation, unknown/malformed-ID tool counts and the card-refund P02
-citation. E6–E7 evaluation code, notebooks and measured results remain outside
-this E5 commit. The Part E gate remains pending until their evidence is reviewed.
+Run `notebooks/30_e7_single_agent_rationale.ipynb` after its separate preparation.
+Review the 6–10-line rationale for one deterministic orchestrator and hypothetical
+specialist responsibilities/handoff data. Keep this as a written discussion;
+no multi-agent architecture is implemented. E7 code, notebook and report evidence
+remain outside the E6 commit. Complete E7 and the Part E gate before considering
+Part F; separate phase authorization is still required.

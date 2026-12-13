@@ -1,4 +1,4 @@
-"""E2–E5 routing, validation, memory and scripted evidence; imports have no run side effects."""
+"""E2–E6 care evaluation; imports never execute conversations or train models."""
 
 import json
 from typing import Any
@@ -21,6 +21,18 @@ SCRIPT = [
     "Is Cash on Delivery allowed for a 2500 rupee order?",
     "Remind me which order I complained about and what is my name?",
     "What did I ask earlier about changing my number?",
+]
+
+
+SCENARIOS = [
+    ("ORD000266 was delivered so late, what do I get?", 30, 134, 104, 100),
+    ("Order ORD000047 arrived late", 41, 99, 58, 50),
+    ("ORD000009 reached after a long wait", 37, 67, 30, 50),
+    ("ORD000001 was a bit late", 31, 60, 29, 0),
+    ("ORD000002 was fine, just checking the status", 29, 37, 8, 0),
+    ("ORD999999 never reached me", None, None, None, None),
+    ("Where is ORD00026?", None, None, None, None),
+    ("How long does a card refund take?", None, None, None, None),
 ]
 
 
@@ -140,14 +152,86 @@ def scripted_evidence() -> dict[str, Any]:
     }
 
 
+def scenario_evidence() -> dict[str, Any]:
+    """Collect all eight fresh-session scenarios and compare exact requirements."""
+    turns, table = [], []
+    for number, (message, promised, actual, delay, amount) in enumerate(SCENARIOS, 1):
+        result = _turn(message, Memory())
+        turns.append(result)
+        observations = {row["action"]: row["observation"] for row in result["trace"]}
+        details = observations.get("get_order_details", {})
+        compensation = observations.get("check_delay_compensation", {})
+        actions = result["tools_called"]
+        if number <= 5:
+            matched = (
+                actions[:3]
+                == [
+                    "get_order_details",
+                    "check_delay_compensation",
+                    "predict_refund_risk",
+                ]
+                and details.get("promised_eta_min") == promised
+                and details.get("actual_delivery_min") == actual
+                and compensation.get("delay_min") == delay
+                and compensation.get("compensation_inr") == amount
+                and compensation.get("policy_id") == "P01"
+                and "[P01]" in result["answer"]
+            )
+        elif number == 6:
+            matched = actions == ["get_order_details"] and "error" in details
+        elif number == 7:
+            matched = actions == []
+        else:
+            matched = actions == ["search_policy"] and "[P02]" in result["answer"]
+        table.append(
+            {
+                "scenario": number,
+                "message": message,
+                "tools": ", ".join(actions),
+                "promised": details.get("promised_eta_min"),
+                "actual": details.get("actual_delivery_min"),
+                "delay_min": compensation.get("delay_min"),
+                "compensation_inr": compensation.get("compensation_inr"),
+                "policy_id": compensation.get(
+                    "policy_id", "P02" if "[P02]" in result["answer"] else None
+                ),
+                "expected_delay": delay,
+                "expected_inr": amount,
+                "expected": (
+                    "P01 order calculation"
+                    if number <= 5
+                    else (
+                        "lookup only; not found"
+                        if number == 6
+                        else (
+                            "zero tools; malformed"
+                            if number == 7
+                            else "search only; P02 5–7 business days"
+                        )
+                    )
+                ),
+                "match": bool(matched),
+            }
+        )
+    return {
+        "table": table,
+        "turns": turns,
+        "all_matched": all(row["match"] for row in table),
+    }
+
+
 def report_block(part: str, evidence: Any) -> str:
     """Render the complete routing/validation evidence block with no phase-gate claim."""
-    if part not in {"E2", "E3", "E4", "E5"}:
-        raise ValueError("This helper currently renders E2–E5 evidence only")
+    if part not in {"E2", "E3", "E4", "E5", "E6"}:
+        raise ValueError("This helper currently renders E2–E6 evidence only")
     body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
     if part == "E4":
         body += markdown_table(evidence["recall_after_four_turns"]) + "\n\n"
         body += "Recall scores rank prior user turns; full-message and vector counts describe retention, not prompt-view size.\n\n"
+    elif part == "E6":
+        body += markdown_table(evidence["table"]) + "\n\n"
+        passed = sum(row["match"] for row in evidence["table"])
+        body += f"Matched {passed}/8 prescribed scenarios. Order rows compare actual times and P01 amounts; refusal rows check action counts; the card-refund row checks P02 separately.\n\n"
     else:
         turns = evidence["turns"] if part == "E5" else evidence
         body += (
