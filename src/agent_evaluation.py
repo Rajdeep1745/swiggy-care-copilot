@@ -1,4 +1,4 @@
-"""E2–E6 care evaluation; imports never execute conversations or train models."""
+"""Part E care evaluation; imports never execute conversations or train models."""
 
 import json
 from typing import Any
@@ -33,6 +33,20 @@ SCENARIOS = [
     ("ORD999999 never reached me", None, None, None, None),
     ("Where is ORD00026?", None, None, None, None),
     ("How long does a card refund take?", None, None, None, None),
+]
+
+
+RATIONALE = [
+    "Used one deterministic orchestrator for four tightly scoped, read-only tools.",
+    "Kept validation and tool ordering inspectable in one rule table.",
+    "Reused a small editable handbook and the existing trained classifiers.",
+    "Kept session facts, recent history and semantic recall within one local memory object.",
+    "Independent specialists would be useful for larger workflows with distinct ownership or access controls.",
+    "An intake specialist would validate IDs and hand off raw text, classification and confidence.",
+    "An order specialist would return validated order details, compensation eligibility and risk probability.",
+    "A policy specialist would return ranked source text, citation IDs and sufficiency to a response coordinator.",
+    "Handoffs would retain session identity and action traces; high-risk decisions would require human review.",
+    "These specialist roles remain hypothetical; no multi-agent architecture or live refund action was implemented.",
 ]
 
 
@@ -222,6 +236,10 @@ def scenario_evidence() -> dict[str, Any]:
 
 def report_block(part: str, evidence: Any) -> str:
     """Render the complete routing/validation evidence block with no phase-gate claim."""
+    if part == "E7":
+        body = "\n".join(RATIONALE)
+        body += "\n\nPart E gate remains pending independent evidence review."
+        return f"<!-- E7_RESULTS_START -->\n### E7 — Manual notebook results\n\n{body}\n<!-- E7_RESULTS_END -->"
     if part not in {"E2", "E3", "E4", "E5", "E6"}:
         raise ValueError("This helper currently renders E2–E6 evidence only")
     body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"

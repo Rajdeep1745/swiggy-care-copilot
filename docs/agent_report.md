@@ -2,10 +2,18 @@
 
 ## Status
 
-**E1–E6: PASS.** Reviewed tools, routing, validation, memory, the twelve-turn
-session and all eight scenarios. E7 and the Part E gate remain pending review.
+**Gate: PASS — Part E.** Completed and reviewed E1–E7, including all five original
+acceptance criteria. Preserved seven executed notebooks, complete numerical
+outputs, the twelve-turn transcript, eight scenarios and the single-agent
+rationale. Earlier dated reviews retain their original scope/pending notes;
+this completed gate supersedes those notes.
 
-## E1 — Tool dictionaries
+Stopped after the Part E gate. Part F implementation, new Part F tests,
+publication and deployment remain outside the completed scope.
+
+## Implementation contracts
+
+### E1 — Tool dictionaries
 
 Reused the cleaned order CSV, Part A/B shared inference and Part D retrieval.
 All tools are read-only. Order tools share an exact, case-sensitive
@@ -2837,7 +2845,61 @@ traces, saved figure and execution counts. The 8/8 result applies to the supplie
 scenarios, not generalization to unseen requests. No agent/tool fix was required.
 <!-- E6_RESULTS_END -->
 
+<!-- E7_RESULTS_START -->
+
+### E7 — Manual notebook results
+
+Used one deterministic orchestrator for four tightly scoped, read-only tools.
+Kept validation and tool ordering inspectable in one rule table.
+Reused a small editable handbook and the existing trained classifiers.
+Kept session facts, recent history and semantic recall within one local memory object.
+Independent specialists would be useful for larger workflows with distinct ownership or access controls.
+An intake specialist would validate IDs and hand off raw text, classification and confidence.
+An order specialist would return validated order details, compensation eligibility and risk probability.
+A policy specialist would return ranked source text, citation IDs and sufficiency to a response coordinator.
+Handoffs would retain session identity and action traces; high-risk decisions would require human review.
+These specialist roles remain hypothetical; no multi-agent architecture or live refund action was implemented.
+
+Part E gate remains pending independent evidence review.
+
+Reviewed the ten-line discussion against the final original task (numbered 3
+again in the brief). Explained the single orchestrator's fit for four read-only
+tools and a small handbook, the conditions for independent specialists and the
+intake/order/policy responsibilities and handoff payloads. No specialist agents,
+external actions or multi-agent architecture were implemented. The printed pending
+note above preceded independent gate verification; the completed gate below
+supersedes it. Preserved the saved notebook output and execution counts.
+<!-- E7_RESULTS_END -->
+
 ## Verification and limitations
+
+### E7 review — 13 December 2026
+
+**E7: PASS.** Verified ten rationale lines against the required 6–10 lines.
+Matched the pasted discussion exactly to the saved report-printing cell and the
+`RATIONALE` constant. Checked named specialist responsibilities, classification,
+validated order details, risk probability, policy citations, session identity and
+trace handoffs. These remain hypothetical responsibilities, not implemented
+agents. The notebook recorded all six preceding notebooks as 4/4 substantive
+action cells executed; preserved extra empty cells without treating them as
+missing actions.
+
+Added eight focused report-output checks: all seven saved notebook/report blocks
+retain their original measured evidence and printing contracts, and the final
+discussion covers the required scope. Kept E1–E6 evaluation functions unchanged;
+added only the rationale constant and E7 printer branch. Preserved the original
+E2 trace output together with its already documented list-alias correction and
+fresh corrected observation; no obsolete output was relabelled as a fresh run.
+
+Ran the full available Docker suite after formatting:
+
+```powershell
+docker compose run --rm care python -m pytest -q
+```
+
+**451 passed in 19.49 s.** No notebook cells were rerun or saved outputs replaced.
+No model/scaler fitting, CV/search, clustering, neural training or downloads
+occurred. Part F remains unstarted by explicit scope decision.
 
 ### E6 review — 13 December 2026
 
@@ -3098,16 +3160,137 @@ agent/memory imports, changing only that notebook import and adding a provenance
 note. Reproduced the equivalent inference/report functions independently; did not
 rerun or invent notebook execution. E2–E7 remain prepared and pending manual review.
 
-Synthetic data and post-delivery risk features limit generalization. A risk
-flag requires human review. Synthetic credit eligibility never issues payment.
-Policy retrieval retains Part D's measured limitations; top-ranked source text
-and sufficiency do not establish agent-level correctness on unseen queries.
+### Initial preparation verification — historical
 
-## Next step and phase gate
+These preparation results precede the completed E1–E7 reviews above.
 
-Run `notebooks/30_e7_single_agent_rationale.ipynb` after its separate preparation.
-Review the 6–10-line rationale for one deterministic orchestrator and hypothetical
-specialist responsibilities/handoff data. Keep this as a written discussion;
-no multi-agent architecture is implemented. E7 code, notebook and report evidence
-remain outside the E6 commit. Complete E7 and the Part E gate before considering
-Part F; separate phase authorization is still required.
+Ran the focused Docker tests after the initial extractor correction: **53 passed
+in 2.53 s**. The first run exposed ordinary `order` being parsed as an ID prefix;
+corrected the shared extractor without relaxing the check. Added two further
+checks for multiple IDs and the existing `app_or_account` category name, then ran
+the full Docker suite: **431 passed in 16.22 s**. Final full verification after the
+order-answer heading cleanup passed: **431 passed in 14.17 s**.
+
+Validated Python source syntax and all 28 new notebook action cells without
+executing notebook code. Confirmed four unexecuted action cells per notebook and
+empty saved outputs. Used the existing Black and Prettier formatters. Checked
+Docker CLI 29.10.1, Compose 5.8.1, Engine 29.10.1 and the existing `care` image;
+no rebuild or dependency change was needed. Test commands:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_care_tools.py tests/test_care_memory.py tests/test_care_agent.py
+docker compose run --rm care python -m pytest -q
+```
+
+Focused tests used real saved order data and v2 prediction parity, synthetic
+vectors for memory invariants, and spies/stand-ins for agent actions and ticket
+classification. These preparation checks alone did not establish real-encoder
+recall or full scenario outcomes; the later E4–E6 reviews provide that evidence.
+The E7 review and completed gate below supersede all initial pending notes. No real
+model/scaler fitting, CV/search, clustering or neural training was executed.
+
+Synthetic data, post-delivery risk features and
+the small supplied policy benchmark limit generalization. Preserved Part D's
+measured retrieval limitations: a real citation can still refer to an inapplicable
+policy. One saved cutoff does not guarantee correct routing on unseen wording.
+No training or embeddings download is required for verification; use existing
+trusted artifacts and the cached model. No Part F implementation is authorized by
+this preparation. The E1 commit scope excludes later agent, memory and scenario implementation. No push was authorized.
+
+## Part E gate
+
+**Gate: PASS — Part E. E1–E7 and all five original acceptance criteria passed
+review.** This records the required local assignment contracts and supplied
+scenarios, not unseen-query reliability or a guaranteed grade.
+
+| Criterion ID                         | Requirement                                                                                                           | Observed evidence                                                                                                                                                                                                                                                      | Status | Action needed |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
+| E.1 / E-AC.1                         | Four documented tools, dictionary/error contracts, shared lookup and v2 inference                                     | `src/tools.py`; exact `ORD[0-9]{6}` validation; required detail/risk/compensation/retrieval fields; direct malformed/missing/unknown ID errors; real `predict_one` parity                                                                                              | PASS   | None          |
+| E.2 / E-AC.2                         | Perceive → reason → act → observe, explicit routing rules and four trace fields                                       | `src/agent.py`; documented precedence table; raw ID extraction; classifier-independent order lookup/compensation; grounded `build_prompt`/`mock_llm`; JSON traces matched actual calls; corrected policy observations retain three results                             | PASS   | None          |
+| E.3 / E-AC.3                         | Polite malformed/empty zero-tool refusal and unknown-order lookup-only short circuit                                  | E3 full output; current guarded audit confirmed zero actions for malformed/empty/whitespace and exactly one `get_order_details` for `ORD999999`, with no later tools                                                                                                   | PASS   | None          |
+| E.4 / E-AC.4a                        | Full buffer, safe retained facts, shared 384-dimensional vectors/manual cosine, bounded history and session isolation | `src/memory.py`; k=2 recall; current turn excluded; exact 150/151-word tests; prior messages/vectors/facts preserved; independent dot-product/norm ranks within `1e-12`; fresh sessions isolated                                                                       | PASS   | None          |
+| E.5 / E-AC.4b                        | Exact twelve-turn transcript and required turn 3/11/12 memory outcomes                                                | Complete E5 transcript and all six checks; turn 3: `ORD000266`, 104 minutes, INR 100; turn 11: Aarav/order from facts after omission; turn 12: turn 6 mobile-number recall at `0.5552092335223526`; 24 messages, 12 vectors, max history 149 words, 13 real tool calls | PASS   | None          |
+| E.6 / E-AC.5                         | Eight fresh scenarios, correct real times/amounts, boundary calculations and P02 timeline                             | Complete eight-row E6 table and traces; 8/8 matched; delays 104/58/30/29/8 → INR 100/50/50/0/0; 17 actual calls; zero/one-tool refusals; P02 card refund 5–7 business days after approval; public-tool −5/29/30/59/60 boundaries checked                               | PASS   | None          |
+| E.7 (original final task numbered 3) | 6–10 lines explaining one agent and hypothetical specialists/handoffs                                                 | Ten saved/pasted lines; intake/order/policy roles and response-coordinator handoffs; no multi-agent implementation                                                                                                                                                     | PASS   | None          |
+| E-EVIDENCE                           | Complete reports, executed notebook evidence, actual tests and immutable source artifacts                             | Seven notebooks with 28 substantive executed action cells and no saved errors; all report printers/numerical blocks checked; full Docker suite 451 passed; generator text matched Appendix A; protected hashes unchanged                                               | PASS   | None          |
+
+### Independent gate verification
+
+Ran the current-scope audit using only the cached CPU MiniLM revision
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`:
+
+```powershell
+docker compose run --rm -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/e7_review/audit_part_e_gate.py /app
+```
+
+Blocked estimator/pipeline/scaler/clustering/search fits, backward passes,
+optimizer updates, training-mode activation and socket connections during the
+inference audit. Allowed inference evaluation mode. Reproduced E5 in one new
+session and E6 in eight distinct sessions, checked all 30 corresponding actual
+tool calls against trace inputs/observations, and independently recomputed
+semantic ranks. Repeated direct blank/malformed/unknown refusal checks and public
+P01 boundary checks. Verified required function signatures, docstrings, k=2,
+`MAX_CONTEXT_TOKENS=150` and `RISK_THRESHOLD=0.2`.
+
+Matched generator text to its original Appendix A code without regeneration.
+Checked the five named order times in both canonical raw and cleaned data.
+Preserved hashes of raw/processed data, model files, generator and all saved
+notebooks through the guarded audit. E5/E6 maximum native/Docker differences were
+`3.5762786865234375e-07` and `5.960464477539063e-08`, respectively (absolute tolerance
+`1e-6`); kept original report values and identical answers. No notebook action
+cells, fitting, downloads or canonical artifact replacement were performed.
+
+Local `.cache` audit/export aids are excluded from Git. Their commands document
+actual review runs; committed reusable functions, tests and executed notebooks
+provide the reproduction route. The original brief's manual algorithms and the
+deterministic mock remain in place. No production LLM, agent framework,
+vector database, real refund action or new dependency was introduced.
+
+Also verified an isolated export of exactly the staged E7 completion commit,
+excluding ignored preparation/cache files:
+
+```powershell
+docker compose run --rm care sh -c 'cd .cache/e7_commit_export_20261213 && python -m pytest -q -o cache_dir=/tmp/care-e7-pytest'
+docker compose run --rm -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/e7_review/audit_part_e_gate.py /app/.cache/e7_commit_export_20261213
+```
+
+**451 passed in 20.44 s.** The guarded audit passed against that same export,
+including raw/cleaned reference-time checks and unchanged data/model/generator/
+notebook hashes. This confirms the committed deliverables do not depend on
+untracked implementation files. The local audit scripts themselves remain
+review aids, not additional graded deliverables.
+
+### Deliverables and commits
+
+| Sub-part  | Main reviewed paths                                                           | Commit                                                    |
+| --------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| E1        | Tools, independent tool evidence helper, notebook 24 and tool tests           | `b451f1a`                                                 |
+| E2        | Agent routing, basic session interface, notebook 25 and routing tests         | `f73eb4a`                                                 |
+| E3        | Validation evidence, notebook 26 and refusal/order tests                      | `d939638`                                                 |
+| E4        | Complete memory, notebook 27 and memory/integration tests                     | `067a661`                                                 |
+| E5        | Exact scripted session, notebook 28 and transcript tests                      | `689ea4e`                                                 |
+| E6        | Fresh-session scenarios, notebook 29 and scenario/boundary tests              | `782defc`                                                 |
+| E7 / gate | Rationale/printer, notebook 30, report-output tests and this completed report | Recorded by the completion commit containing this section |
+
+The E7 completion scope contains `src/agent_evaluation.py`,
+`notebooks/30_e7_single_agent_rationale.ipynb`, `tests/test_agent_report_output.py`
+and `docs/agent_report.md`. Earlier source/data/model implementations remain
+unchanged. No push or publication was authorized.
+
+### Limitations and next scope
+
+All data is synthetic; refund-risk features include post-delivery information.
+A risk flag means human review, not refund approval/rejection. P01 amounts are
+synthetic eligibility calculations, not issued credits. The supplied policy and
+conversation benchmarks are small. Similarity scores are not calibrated
+confidence; a real source tag alone does not establish policy applicability.
+Retained Part D's documented retrieval mistakes and narrow saved cutoff margin;
+passing the prescribed Part E cases does not establish unseen-query accuracy.
+The first-context-only mock can leave secondary mixed-intent answers out of text
+while preserving their required tool calls and observations. Session memory is
+process-local and resets when the process ends.
+
+**Stopped after the completed Part E gate.** Part F has not started. The next
+planned sub-part is F1's local FastAPI interface, requiring separate authorization.
+No Part F implementation/test approval, API serving, deployment or publication is
+implied by this completion. No pending Part E blocker remains.
