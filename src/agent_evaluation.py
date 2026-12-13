@@ -1,4 +1,4 @@
-"""E2–E4 routing, validation and memory evidence; imports have no run side effects."""
+"""E2–E5 routing, validation, memory and scripted evidence; imports have no run side effects."""
 
 import json
 from typing import Any
@@ -6,6 +6,22 @@ from typing import Any
 from src.agent import run_agent
 from src.memory import Memory
 from src.tool_evaluation import markdown_table
+
+
+SCRIPT = [
+    "Hi, I am Aarav from Pune.",
+    "My order ORD000266 was very late.",
+    "Will I get any compensation for it?",
+    "Also what is the refund timeline for UPI?",
+    "Can I use two promo codes next time?",
+    "How do I change my registered mobile number?",
+    "Do Gold members get free delivery?",
+    "The app freezes on the cart page.",
+    "What is the cancellation fee after the restaurant accepts?",
+    "Is Cash on Delivery allowed for a 2500 rupee order?",
+    "Remind me which order I complained about and what is my name?",
+    "What did I ask earlier about changing my number?",
+]
 
 
 def _turn(message: str, session: Memory) -> dict[str, Any]:
@@ -87,15 +103,53 @@ def memory_evidence() -> dict[str, Any]:
     }
 
 
+def scripted_evidence() -> dict[str, Any]:
+    """Run the exact twelve-turn transcript once in one new session."""
+    session = Memory()
+    turns = [_turn(message, session) for message in SCRIPT]
+    third, eleventh, twelfth = (turns[index] for index in (2, 10, 11))
+    checks = {
+        "turn_3_remembered_order": all(
+            value in third["answer"] for value in ("ORD000266", "104", "100")
+        ),
+        "turn_11_key_facts": all(
+            value in eleventh["answer"] for value in ("ORD000266", "Aarav")
+        ),
+        "turn_11_older_messages_omitted": eleventh["memory"]["older_messages_omitted"],
+        "turn_12_top_recall_is_6": bool(
+            twelfth["memory"]["recalled"]
+            and twelfth["memory"]["recalled"][0]["turn"] == 6
+        ),
+        "turn_12_answer": "turn 6" in twelfth["answer"]
+        and "registered mobile number" in twelfth["answer"],
+        "all_history_within_150": all(
+            row["memory"]["history_words"] <= 150 for row in turns
+        ),
+    }
+    return {
+        "turns": turns,
+        "checks": checks,
+        "full_messages": len(session.buffer),
+        "vectors": len(session.vector_memory),
+        "key_facts": dict(session.key_facts),
+        "memory_sources": {
+            "turn_3": "key_facts.order_id then fresh order tools",
+            "turn_11": "key_facts",
+            "turn_12": "manual-cosine vector recall",
+        },
+    }
+
+
 def report_block(part: str, evidence: Any) -> str:
     """Render the complete routing/validation evidence block with no phase-gate claim."""
-    if part not in {"E2", "E3", "E4"}:
-        raise ValueError("This helper currently renders E2–E4 evidence only")
+    if part not in {"E2", "E3", "E4", "E5"}:
+        raise ValueError("This helper currently renders E2–E5 evidence only")
     body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
     if part == "E4":
         body += markdown_table(evidence["recall_after_four_turns"]) + "\n\n"
         body += "Recall scores rank prior user turns; full-message and vector counts describe retention, not prompt-view size.\n\n"
     else:
+        turns = evidence["turns"] if part == "E5" else evidence
         body += (
             markdown_table(
                 [
@@ -108,12 +162,15 @@ def report_block(part: str, evidence: Any) -> str:
                             "older_messages_omitted"
                         ],
                     }
-                    for index, row in enumerate(evidence, 1)
+                    for index, row in enumerate(turns, 1)
                 ]
             )
             + "\n\n"
         )
         body += "History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.\n\n"
+    if part == "E5":
+        passed = sum(evidence["checks"].values())
+        body += f"Recorded {passed}/{len(evidence['checks'])} scripted checks as passing. Turn 3 uses the remembered ID followed by current tools; turn 11 uses key facts; turn 12 uses scored vector recall. These are separate memory outcomes.\n\n"
     body += (
         "```json\n"
         + json.dumps(evidence, indent=2, ensure_ascii=False, allow_nan=False)

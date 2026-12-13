@@ -2,8 +2,8 @@
 
 ## Status
 
-**E1–E4: PASS.** Reviewed tools, routing, validation, three-part memory and actual
-manual notebook outputs. E5–E7 and the Part E gate remain pending execution and review.
+**E1–E5: PASS.** Reviewed tools, routing, validation, memory and the prescribed
+twelve-turn session. E6–E7 and the Part E gate remain pending execution and review.
 
 ## E1 — Tool dictionaries
 
@@ -1204,7 +1204,1065 @@ prescribed 12-turn E5 conversation. Preserved original measured values, notebook
 outputs and execution counts.
 <!-- E4_RESULTS_END -->
 
+<!-- E5_RESULTS_START -->
+
+### E5 — Manual notebook results
+
+Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.
+
+| turn | message                                                       | tools                                                            | history_words | older_messages_omitted |
+| ---- | ------------------------------------------------------------- | ---------------------------------------------------------------- | ------------- | ---------------------- |
+| 1    | Hi, I am Aarav from Pune.                                     |                                                                  | 0             | False                  |
+| 2    | My order ORD000266 was very late.                             | get_order_details, check_delay_compensation, predict_refund_risk | 14            | False                  |
+| 3    | Will I get any compensation for it?                           | get_order_details, check_delay_compensation, predict_refund_risk | 92            | False                  |
+| 4    | Also what is the refund timeline for UPI?                     | search_policy                                                    | 79            | True                   |
+| 5    | Can I use two promo codes next time?                          | search_policy                                                    | 132           | True                   |
+| 6    | How do I change my registered mobile number?                  | search_policy                                                    | 88            | True                   |
+| 7    | Do Gold members get free delivery?                            | search_policy                                                    | 130           | True                   |
+| 8    | The app freezes on the cart page.                             | search_policy                                                    | 115           | True                   |
+| 9    | What is the cancellation fee after the restaurant accepts?    | search_policy                                                    | 148           | True                   |
+| 10   | Is Cash on Delivery allowed for a 2500 rupee order?           | search_policy                                                    | 131           | True                   |
+| 11   | Remind me which order I complained about and what is my name? |                                                                  | 134           | True                   |
+| 12   | What did I ask earlier about changing my number?              |                                                                  | 149           | True                   |
+
+History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.
+
+Recorded 6/6 scripted checks as passing. Turn 3 uses the remembered ID followed by current tools; turn 11 uses key facts; turn 12 uses scored vector recall. These are separate memory outcomes.
+
+```json
+{
+  "turns": [
+    {
+      "turn": 1,
+      "message": "Hi, I am Aarav from Pune.",
+      "tools_called": [],
+      "answer": "Hello. Recorded name: Aarav. Recorded city: Pune. [MEMORY]",
+      "trace": [],
+      "memory": {
+        "history": [],
+        "history_words": 0,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Hi, I am Aarav from Pune.",
+        "order_candidates": [],
+        "category": "late_delivery",
+        "confidence": 0.9363924264907837
+      }
+    },
+    {
+      "turn": 2,
+      "message": "My order ORD000266 was very late.",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 30,
+            "actual_delivery_min": 134,
+            "order_value_inr": 406,
+            "membership_level": "Gold",
+            "delay_min": 104
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "delay_min": 104,
+            "compensation_inr": 100,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "risk_probability": 0.6597716212272644,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Hi, I am Aarav from Pune."
+          },
+          {
+            "role": "AI",
+            "text": "Hello. Recorded name: Aarav. Recorded city: Pune. [MEMORY]"
+          }
+        ],
+        "history_words": 14,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 1,
+            "text": "Hi, I am Aarav from Pune.",
+            "score": 0.1523505583368502
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "My order ORD000266 was very late.",
+        "order_candidates": ["ORD000266"],
+        "category": "late_delivery",
+        "confidence": 0.9988226294517517
+      }
+    },
+    {
+      "turn": 3,
+      "message": "Will I get any compensation for it?",
+      "tools_called": [
+        "get_order_details",
+        "check_delay_compensation",
+        "predict_refund_risk"
+      ],
+      "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+      "trace": [
+        {
+          "thought": "Validate order existence before other actions.",
+          "action": "get_order_details",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "city": "Bengaluru",
+            "payment_mode": "UPI",
+            "promised_eta_min": 30,
+            "actual_delivery_min": 134,
+            "order_value_inr": 406,
+            "membership_level": "Gold",
+            "delay_min": 104
+          }
+        },
+        {
+          "thought": "Apply P01 regardless of ticket category.",
+          "action": "check_delay_compensation",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "delay_min": 104,
+            "compensation_inr": 100,
+            "policy_id": "P01"
+          }
+        },
+        {
+          "thought": "Provide proactive risk review separately from compensation.",
+          "action": "predict_refund_risk",
+          "action_input": {
+            "order_id": "ORD000266"
+          },
+          "observation": {
+            "order_id": "ORD000266",
+            "risk_probability": 0.6597716212272644,
+            "threshold": 0.2,
+            "flag": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Hi, I am Aarav from Pune."
+          },
+          {
+            "role": "AI",
+            "text": "Hello. Recorded name: Aarav. Recorded city: Pune. [MEMORY]"
+          },
+          {
+            "role": "user",
+            "text": "My order ORD000266 was very late."
+          },
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          }
+        ],
+        "history_words": 92,
+        "older_messages_omitted": false,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.1131613409901101
+          },
+          {
+            "turn": 1,
+            "text": "Hi, I am Aarav from Pune.",
+            "score": 0.045135776929809655
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Will I get any compensation for it?",
+        "order_candidates": [],
+        "category": "refund_status",
+        "confidence": 0.9064348936080933
+      }
+    },
+    {
+      "turn": 4,
+      "message": "Also what is the refund timeline for UPI?",
+      "tools_called": ["search_policy"],
+      "answer": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "Also what is the refund timeline for UPI?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P02",
+                "text": "## P02 - Refund Timelines\nApproved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed.\n\n",
+                "start": 329,
+                "end": 607,
+                "score": 0.5638975818937165
+              },
+              {
+                "id": "P12",
+                "text": "## P12 - Escalation\nA ticket that stays unresolved for 48 hours is escalated to a senior care executive, who must respond within 24 hours. Orders flagged as high refund risk are reviewed by a human before any automatic rejection.\n",
+                "start": 2746,
+                "end": 2976,
+                "score": 0.3720736101581453
+              },
+              {
+                "id": "P05",
+                "text": "## P05 - Failed Payments with Amount Deducted\nIf money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.\n\n",
+                "start": 1095,
+                "end": 1363,
+                "score": 0.34256515999981335
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Will I get any compensation for it?"
+          },
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          }
+        ],
+        "history_words": 79,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.2706967785682383
+          },
+          {
+            "turn": 3,
+            "text": "Will I get any compensation for it?",
+            "score": 0.2177877387194072
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Also what is the refund timeline for UPI?",
+        "order_candidates": [],
+        "category": "refund_status",
+        "confidence": 0.9889153838157654
+      }
+    },
+    {
+      "turn": 5,
+      "message": "Can I use two promo codes next time?",
+      "tools_called": ["search_policy"],
+      "answer": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "Can I use two promo codes next time?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P08",
+                "text": "## P08 - Promo Codes and Discounts\nOnly one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers.\n\n",
+                "start": 1832,
+                "end": 2039,
+                "score": 0.6415666206225732
+              },
+              {
+                "id": "P06",
+                "text": "## P06 - Cash on Delivery Rules\nCash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.\n\n",
+                "start": 1363,
+                "end": 1570,
+                "score": 0.2859124721786176
+              },
+              {
+                "id": "P09",
+                "text": "## P09 - Account and Mobile Number Changes\nThe registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification.\n\n",
+                "start": 2039,
+                "end": 2315,
+                "score": 0.2817064388441583
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Will I get any compensation for it?"
+          },
+          {
+            "role": "AI",
+            "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+          },
+          {
+            "role": "user",
+            "text": "Also what is the refund timeline for UPI?"
+          },
+          {
+            "role": "AI",
+            "text": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]"
+          }
+        ],
+        "history_words": 132,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.23985996923037933
+          },
+          {
+            "turn": 3,
+            "text": "Will I get any compensation for it?",
+            "score": 0.15326202699934338
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Can I use two promo codes next time?",
+        "order_candidates": [],
+        "category": "app_or_account",
+        "confidence": 0.7613286375999451
+      }
+    },
+    {
+      "turn": 6,
+      "message": "How do I change my registered mobile number?",
+      "tools_called": ["search_policy"],
+      "answer": "The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification. [P09]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "How do I change my registered mobile number?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P09",
+                "text": "## P09 - Account and Mobile Number Changes\nThe registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification.\n\n",
+                "start": 2039,
+                "end": 2315,
+                "score": 0.6367611098107745
+              },
+              {
+                "id": "P08",
+                "text": "## P08 - Promo Codes and Discounts\nOnly one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers.\n\n",
+                "start": 1832,
+                "end": 2039,
+                "score": 0.10508760132685997
+              },
+              {
+                "id": "P10",
+                "text": "## P10 - App Problems\nFor crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number.\n\n",
+                "start": 2315,
+                "end": 2538,
+                "score": 0.0950444610149479
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Also what is the refund timeline for UPI?"
+          },
+          {
+            "role": "AI",
+            "text": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]"
+          },
+          {
+            "role": "user",
+            "text": "Can I use two promo codes next time?"
+          },
+          {
+            "role": "AI",
+            "text": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]"
+          }
+        ],
+        "history_words": 88,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 5,
+            "text": "Can I use two promo codes next time?",
+            "score": 0.22029806289927892
+          },
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.13472767682334466
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "How do I change my registered mobile number?",
+        "order_candidates": [],
+        "category": "app_or_account",
+        "confidence": 0.9997596144676208
+      }
+    },
+    {
+      "turn": 7,
+      "message": "Do Gold members get free delivery?",
+      "tools_called": ["search_policy"],
+      "answer": "Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "Do Gold members get free delivery?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P11",
+                "text": "## P11 - Gold Membership Benefits\nGold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days.\n\n",
+                "start": 2538,
+                "end": 2746,
+                "score": 0.7699940465473235
+              },
+              {
+                "id": "P06",
+                "text": "## P06 - Cash on Delivery Rules\nCash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.\n\n",
+                "start": 1363,
+                "end": 1570,
+                "score": 0.4506757979329539
+              },
+              {
+                "id": "P01",
+                "text": "## P01 - Late Delivery Compensation\nWhen an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request.\n\n",
+                "start": 24,
+                "end": 329,
+                "score": 0.3081282005560423
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Also what is the refund timeline for UPI?"
+          },
+          {
+            "role": "AI",
+            "text": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02]"
+          },
+          {
+            "role": "user",
+            "text": "Can I use two promo codes next time?"
+          },
+          {
+            "role": "AI",
+            "text": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]"
+          },
+          {
+            "role": "user",
+            "text": "How do I change my registered mobile number?"
+          },
+          {
+            "role": "AI",
+            "text": "The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification. [P09]"
+          }
+        ],
+        "history_words": 130,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.19211910785026345
+          },
+          {
+            "turn": 3,
+            "text": "Will I get any compensation for it?",
+            "score": 0.1878726475856391
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Do Gold members get free delivery?",
+        "order_candidates": [],
+        "category": "wrong_or_missing_item",
+        "confidence": 0.6424651741981506
+      }
+    },
+    {
+      "turn": 8,
+      "message": "The app freezes on the cart page.",
+      "tools_called": ["search_policy"],
+      "answer": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "The app freezes on the cart page."
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P10",
+                "text": "## P10 - App Problems\nFor crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number.\n\n",
+                "start": 2315,
+                "end": 2538,
+                "score": 0.5539033530485543
+              },
+              {
+                "id": "P07",
+                "text": "## P07 - Order Cancellation\nAn order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled.\n\n",
+                "start": 1570,
+                "end": 1832,
+                "score": 0.15758171996107573
+              },
+              {
+                "id": "P06",
+                "text": "## P06 - Cash on Delivery Rules\nCash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.\n\n",
+                "start": 1363,
+                "end": 1570,
+                "score": 0.1484112145150808
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Can I use two promo codes next time?"
+          },
+          {
+            "role": "AI",
+            "text": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]"
+          },
+          {
+            "role": "user",
+            "text": "How do I change my registered mobile number?"
+          },
+          {
+            "role": "AI",
+            "text": "The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification. [P09]"
+          },
+          {
+            "role": "user",
+            "text": "Do Gold members get free delivery?"
+          },
+          {
+            "role": "AI",
+            "text": "Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11]"
+          }
+        ],
+        "history_words": 115,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.1881715838965493
+          },
+          {
+            "turn": 7,
+            "text": "Do Gold members get free delivery?",
+            "score": 0.12960515042135692
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "The app freezes on the cart page.",
+        "order_candidates": [],
+        "category": "app_or_account",
+        "confidence": 0.9997162222862244
+      }
+    },
+    {
+      "turn": 9,
+      "message": "What is the cancellation fee after the restaurant accepts?",
+      "tools_called": ["search_policy"],
+      "answer": "An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled. [P07]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "What is the cancellation fee after the restaurant accepts?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P07",
+                "text": "## P07 - Order Cancellation\nAn order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled.\n\n",
+                "start": 1570,
+                "end": 1832,
+                "score": 0.7850709043137464
+              },
+              {
+                "id": "P05",
+                "text": "## P05 - Failed Payments with Amount Deducted\nIf money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.\n\n",
+                "start": 1095,
+                "end": 1363,
+                "score": 0.37015643425105893
+              },
+              {
+                "id": "P04",
+                "text": "## P04 - Food Quality Complaints\nComplaints about cold, stale, spilled or unhygienic food must be raised within 1 hour of delivery. Verified complaints receive a refund of up to 100 percent of the affected item value and the restaurant is flagged for review.\n\n",
+                "start": 835,
+                "end": 1095,
+                "score": 0.3611246476764678
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "AI",
+            "text": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers. [P08]"
+          },
+          {
+            "role": "user",
+            "text": "How do I change my registered mobile number?"
+          },
+          {
+            "role": "AI",
+            "text": "The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification. [P09]"
+          },
+          {
+            "role": "user",
+            "text": "Do Gold members get free delivery?"
+          },
+          {
+            "role": "AI",
+            "text": "Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11]"
+          },
+          {
+            "role": "user",
+            "text": "The app freezes on the cart page."
+          },
+          {
+            "role": "AI",
+            "text": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]"
+          }
+        ],
+        "history_words": 148,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 4,
+            "text": "Also what is the refund timeline for UPI?",
+            "score": 0.3241251606600883
+          },
+          {
+            "turn": 7,
+            "text": "Do Gold members get free delivery?",
+            "score": 0.30650819112304295
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "What is the cancellation fee after the restaurant accepts?",
+        "order_candidates": [],
+        "category": "refund_status",
+        "confidence": 0.6926946043968201
+      }
+    },
+    {
+      "turn": 10,
+      "message": "Is Cash on Delivery allowed for a 2500 rupee order?",
+      "tools_called": ["search_policy"],
+      "answer": "Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option. [P06]",
+      "trace": [
+        {
+          "thought": "Answer policy questions through D6 retrieval and sufficiency.",
+          "action": "search_policy",
+          "action_input": {
+            "query": "Is Cash on Delivery allowed for a 2500 rupee order?"
+          },
+          "observation": {
+            "results": [
+              {
+                "id": "P06",
+                "text": "## P06 - Cash on Delivery Rules\nCash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.\n\n",
+                "start": 1363,
+                "end": 1570,
+                "score": 0.7241320549299652
+              },
+              {
+                "id": "P08",
+                "text": "## P08 - Promo Codes and Discounts\nOnly one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers.\n\n",
+                "start": 1832,
+                "end": 2039,
+                "score": 0.3245986500028903
+              },
+              {
+                "id": "P11",
+                "text": "## P11 - Gold Membership Benefits\nGold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days.\n\n",
+                "start": 2538,
+                "end": 2746,
+                "score": 0.2580110467927632
+              }
+            ],
+            "min_score": 0.13807457257385106,
+            "sufficient": true
+          }
+        }
+      ],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "Do Gold members get free delivery?"
+          },
+          {
+            "role": "AI",
+            "text": "Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11]"
+          },
+          {
+            "role": "user",
+            "text": "The app freezes on the cart page."
+          },
+          {
+            "role": "AI",
+            "text": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]"
+          },
+          {
+            "role": "user",
+            "text": "What is the cancellation fee after the restaurant accepts?"
+          },
+          {
+            "role": "AI",
+            "text": "An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled. [P07]"
+          }
+        ],
+        "history_words": 131,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 7,
+            "text": "Do Gold members get free delivery?",
+            "score": 0.419972185342117
+          },
+          {
+            "turn": 9,
+            "text": "What is the cancellation fee after the restaurant accepts?",
+            "score": 0.23025018050878326
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Is Cash on Delivery allowed for a 2500 rupee order?",
+        "order_candidates": [],
+        "category": "payment_failure",
+        "confidence": 0.9977467656135559
+      }
+    },
+    {
+      "turn": 11,
+      "message": "Remind me which order I complained about and what is my name?",
+      "tools_called": [],
+      "answer": "Recorded name: Aarav. Recorded order: ORD000266. Recorded city: Pune. [MEMORY]",
+      "trace": [],
+      "memory": {
+        "history": [
+          {
+            "role": "user",
+            "text": "The app freezes on the cart page."
+          },
+          {
+            "role": "AI",
+            "text": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]"
+          },
+          {
+            "role": "user",
+            "text": "What is the cancellation fee after the restaurant accepts?"
+          },
+          {
+            "role": "AI",
+            "text": "An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled. [P07]"
+          },
+          {
+            "role": "user",
+            "text": "Is Cash on Delivery allowed for a 2500 rupee order?"
+          },
+          {
+            "role": "AI",
+            "text": "Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option. [P06]"
+          }
+        ],
+        "history_words": 134,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 2,
+            "text": "My order ORD000266 was very late.",
+            "score": 0.4921572769044754
+          },
+          {
+            "turn": 3,
+            "text": "Will I get any compensation for it?",
+            "score": 0.188000571483621
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "Remind me which order I complained about and what is my name?",
+        "order_candidates": [],
+        "category": "wrong_or_missing_item",
+        "confidence": 0.9835207462310791
+      }
+    },
+    {
+      "turn": 12,
+      "message": "What did I ask earlier about changing my number?",
+      "tools_called": [],
+      "answer": "Recalled turn 6: How do I change my registered mobile number? [MEMORY]",
+      "trace": [],
+      "memory": {
+        "history": [
+          {
+            "role": "AI",
+            "text": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]"
+          },
+          {
+            "role": "user",
+            "text": "What is the cancellation fee after the restaurant accepts?"
+          },
+          {
+            "role": "AI",
+            "text": "An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled. [P07]"
+          },
+          {
+            "role": "user",
+            "text": "Is Cash on Delivery allowed for a 2500 rupee order?"
+          },
+          {
+            "role": "AI",
+            "text": "Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option. [P06]"
+          },
+          {
+            "role": "user",
+            "text": "Remind me which order I complained about and what is my name?"
+          },
+          {
+            "role": "AI",
+            "text": "Recorded name: Aarav. Recorded order: ORD000266. Recorded city: Pune. [MEMORY]"
+          }
+        ],
+        "history_words": 149,
+        "older_messages_omitted": true,
+        "history_measurement": "prior-turn view passed to prompt",
+        "recalled": [
+          {
+            "turn": 6,
+            "text": "How do I change my registered mobile number?",
+            "score": 0.5552092335223526
+          },
+          {
+            "turn": 11,
+            "text": "Remind me which order I complained about and what is my name?",
+            "score": 0.3058990264594898
+          }
+        ],
+        "prompt_used": true
+      },
+      "perception": {
+        "raw_text": "What did I ask earlier about changing my number?",
+        "order_candidates": [],
+        "category": "app_or_account",
+        "confidence": 0.8733356595039368
+      }
+    }
+  ],
+  "checks": {
+    "turn_3_remembered_order": true,
+    "turn_11_key_facts": true,
+    "turn_11_older_messages_omitted": true,
+    "turn_12_top_recall_is_6": true,
+    "turn_12_answer": true,
+    "all_history_within_150": true
+  },
+  "full_messages": 24,
+  "vectors": 12,
+  "key_facts": {
+    "name": "Aarav",
+    "city": "Pune",
+    "order_id": "ORD000266"
+  },
+  "memory_sources": {
+    "turn_3": "key_facts.order_id then fresh order tools",
+    "turn_11": "key_facts",
+    "turn_12": "manual-cosine vector recall"
+  }
+}
+```
+
+Confirmed all six scripted checks in the exact twelve-message session. Turn 3
+used `key_facts.order_id` to look up `ORD000266` again, calculated its 104-minute
+delay and INR 100 synthetic eligibility, and kept refund-risk review separate.
+Turn 11 named Aarav and `ORD000266` from key facts even though neither appeared
+in its bounded history view. Turn 12 answered from semantic recall of turn 6:
+`How do I change my registered mobile number?`, with cosine similarity
+`0.5552092335223526`; the runner-up was turn 11 at `0.3058990264594898`. The original
+turn-6 question was absent from the turn-12 history view. These outcomes verify
+three different memory paths rather than treating every correct answer as recall.
+
+The prompt-history views contained 0, 14, 92, 79, 132, 88, 130, 115, 148, 131, 134
+and 149 words. Older messages were first omitted on turn 4 and remained omitted
+through turn 12; the maximum was 149 against the 150-word limit. Omission affected
+only the prompt view. Full storage retained all 24 user/AI messages, all 12 user
+vectors and the Aarav/Pune/order facts.
+
+Recorded exactly 13 action-tool calls: lookup → compensation → risk on each of
+turns 2 and 3, then one policy search on each of turns 4–10. Introduction, key-fact
+recall and earlier-question recall used no action tools. The seven policy answers
+cited P02, P08, P09, P11, P10, P07 and P06 in order and matched the supplied
+handbook conditions. Every answer stayed below 80 words. These are results on the
+prescribed session, not an unseen-query accuracy claim or an actual credit action.
+Preserved the complete transcript, all traces, recall scores, measured table,
+saved history graph and execution counts. No routing or memory fix was required.
+<!-- E5_RESULTS_END -->
+
 ## Verification and limitations
+
+### E5 review — 13 December 2026
+
+**E5: PASS.** Reviewed the exact twelve original messages in one uninterrupted
+session. Verified required compensation, key-fact retention after history omission
+and turn-6 semantic recall with its measured score. Added focused saved-evidence
+tests for exact message order, chronological turns, buffer/vector counts, actual
+history word counts, current-turn exclusion, required answers, trace/action order
+and complete report/printer consistency. The tests use committed outputs and do
+not train models or download embeddings. Ran:
+
+```powershell
+docker compose run --rm care python -m pytest -q tests/test_scripted_session.py
+```
+
+**3 passed in 2.55 s.** Separately reproduced the same twelve messages once in one
+new session through cached CPU inference, without executing notebook cells or
+replacing saved outputs. Compared all 13 actual tool calls with trace actions,
+inputs and observations. Independently recomputed semantic ranks using float64
+dot products/norms, agreeing with manual cosine within `1e-12`. Confirmed recall
+used previous turns only, full storage reached 24 messages/12 vectors and no
+prompt-history view exceeded 150 words. All six checks passed in reproduction.
+
+Verified the isolated export of exactly the four staged E5 files with the full
+available suite:
+
+```powershell
+docker compose run --rm care sh -c 'cd .cache/e5_commit_export_20261213 && python -m pytest -q -o cache_dir=/tmp/care-e5-pytest'
+```
+
+**435 passed in 17.03 s.** The independent offline session audit also passed
+against that same snapshot: all six checks, all 13 actual tool calls, cosine
+rankings, 24 retained messages, 12 vectors and the 149-word maximum history view.
+Protected hashes remained unchanged. No later E6/E7 code was needed. Local
+`.cache` review/export helpers are excluded; the committed evidence functions,
+transcript tests and executed notebook provide the reusable E5 workflow.
+
+Pasted JSON matched notebook evidence exactly, and the report-printer output
+matched its saved final cell. Maximum native/Docker numerical difference was
+`3.5762786865234375e-07`, in turn 9's classifier confidence (absolute tolerance
+`1e-6`). Kept original measured values and answers. Protected data, model and
+generator hashes were unchanged. Reviewed four executed action cells without
+saved errors and the history graph. No fitting, training, downloads or external
+care action occurred. E6–E7 and the Part E gate remain pending.
 
 ### E4 review — 13 December 2026
 
@@ -1383,9 +2441,8 @@ and sufficiency do not establish agent-level correctness on unseen queries.
 
 ## Next step and phase gate
 
-Run `notebooks/28_e5_scripted_conversation.ipynb` after its separate preparation.
-Use the exact twelve messages in one new session, inspect all answers, ordered
-traces, history sizes and recall scores, and preserve the full transcript. Check
-turn 3's remembered compensation, turn 11's identity/order facts after history
-omission and turn 12's semantic recall of turn 6. E5–E7 evaluation code, notebooks
-and measured evidence remain outside this E4 commit. The Part E gate is pending.
+Run `notebooks/29_e6_fresh_session_scenarios.ipynb` after its separate preparation.
+Evaluate the eight exact messages with a new session for each. Compare delivery
+times and compensation, unknown/malformed-ID tool counts and the card-refund P02
+citation. E6–E7 evaluation code, notebooks and measured results remain outside
+this E5 commit. The Part E gate remains pending until their evidence is reviewed.
