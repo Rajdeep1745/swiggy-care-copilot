@@ -238,10 +238,14 @@ Executed the required order in every batch: clear gradients, forward pass, compu
 | 90    | 0.005377      |
 | 100   | 0.004858      |
 
-Recorded sample-weighted mean training-mode loss. | partition | evaluation_loss | macro_f1 |
+Recorded sample-weighted mean training-mode loss.
+
+#### Evaluation-mode train/test comparison
+
+| partition | evaluation_loss | macro_f1 |
 | --------- | --------------- | -------- |
-| train | 0.002503 | 1.000000 |
-| test | 0.054212 | 0.977866 |
+| train     | 0.002503        | 1.000000 |
+| test      | 0.054212        | 0.977866 |
 
 #### Held-out per-class metrics
 

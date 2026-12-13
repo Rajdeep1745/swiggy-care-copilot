@@ -6,6 +6,25 @@ Use the pinned environment and cached MiniLM revision from README. The recipes
 below are explicit manual operations; importing modules does not execute them.
 Independent fitting can produce different model bytes across platforms.
 
+From the submitted repository root, create a new working copy without existing
+data, fitted artifacts, caches or Git metadata:
+
+```powershell
+$reproductionRoot = Join-Path (Split-Path (Get-Location) -Parent) "care-reproduction"
+New-Item -ItemType Directory -Path $reproductionRoot -ErrorAction Stop
+Copy-Item -LiteralPath @(
+    "src", "scripts", "tests", "docs", "prompts", "notebooks",
+    "app.py", "README.md", "requirements.txt", "Dockerfile", "compose.yaml",
+    ".dockerignore", ".gitattributes"
+) -Destination $reproductionRoot -Recurse
+Set-Location $reproductionRoot
+docker compose build care
+```
+
+Choose a different directory name if it already exists. Follow README Setup for
+native execution and provision the pinned encoder in this copy's selected
+environment before C or D. A new Compose project uses a separate cache volume.
+
 ## A — Supplied data and processed tables
 
 In the fresh working copy only:
@@ -34,6 +53,7 @@ working copy. Export helpers refuse replacement of existing model artifacts.
 ```python
 import json
 from pathlib import Path
+import numpy as np
 import pandas as pd
 from scripts.part_a import markdown_table
 from src.data import PROJECT_ROOT, read_orders, read_tickets
@@ -54,11 +74,13 @@ X_train = train.select_model_features(training)
 X_test = train.select_model_features(test)
 y_train = training.refund_requested.astype(int)
 y_test = test.refund_requested.astype(int)
+print(train.binary_classification_metrics(y_test, np.zeros(len(y_test))))
 logistic = train.fit_logistic_baseline(X_train, y_train)
 train.save_logistic_baseline(logistic, X_test, y_test)
 fitted = {"logistic_regression": logistic}
 fitted.update(train.fit_ensemble_baselines(X_train, y_train))
 cv = train.cross_validate_baselines(X_train, y_train)
+print(markdown_table(cv))
 comparison = train.compare_baselines(fitted, cv, X_train, y_train, X_test, y_test)
 print(markdown_table(comparison))
 train.save_baseline_comparison(fitted, comparison, cv)
@@ -113,23 +135,40 @@ available. Fitting here is an explicit manual reproduction operation.
 from src import text, ticket_mlp, ticket_routing
 
 tickets = read_tickets("data/raw/tickets.csv")
+examples = tickets.iloc[:5][["ticket_id", "ticket_text"]].copy()
+examples["cleaned"] = examples.ticket_text.map(lambda value: " ".join(text.clean_text(value)))
+examples["preprocessed"] = examples.ticket_text.map(lambda value: " ".join(text.preprocess(value)))
+print(markdown_table(examples))
 corpus = tickets.ticket_text.map(text.preprocess).tolist()
 matrices = text.fit_descriptive_text_matrices(corpus)
-print(matrices.keys())
-print(text.ticket_class_balance(tickets.category.tolist()))
-print(text.top_manual_tfidf_terms(corpus, 0))
+print(markdown_table(pd.DataFrame([
+    {"representation": name, **text.sparse_matrix_summary(item["matrix"])}
+    for name, item in matrices.items()
+])))
+print(markdown_table(pd.DataFrame(text.ticket_class_balance(tickets.category.tolist()))))
+print(text.manual_tfidf_details(corpus, 0, "refund"))
+print(markdown_table(pd.DataFrame(text.top_manual_tfidf_terms(corpus, 0))))
 train_tickets, test_tickets = text.split_tickets(tickets)
 tfidf = text.fit_ticket_classifier(train_tickets)
 text.save_ticket_classifier(tfidf, tickets)
 tfidf_results = text.evaluate_ticket_classifier(tfidf, test_tickets)
-print(tfidf_results)
+print(markdown_table(tfidf_results["per_class"]))
+print(markdown_table(tfidf_results["confusion"], index_name="actual_category"))
+print("TF-IDF test macro-F1:", tfidf_results["macro_f1"])
 data = ticket_mlp.prepare_ticket_mlp_data(
     tickets, allow_download=False,
     revision="1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
 )
 run = ticket_mlp.train_ticket_mlp(data, epochs=100, verbose=True)
 print(run["losses"])
-print(ticket_mlp.evaluate_ticket_mlp(run["model"], data))
+mlp_test = ticket_mlp.evaluate_ticket_mlp(run["model"], data)
+mlp_train = ticket_mlp.evaluate_ticket_mlp(run["model"], data, partition="train")
+print(markdown_table(mlp_test["per_class"]))
+print(markdown_table(mlp_test["confusion"], index_name="actual_category"))
+print(markdown_table(pd.DataFrame([
+    {"partition": name, "evaluation_loss": result["loss"], "macro_f1": result["macro_f1"]}
+    for name, result in (("train", mlp_train), ("test", mlp_test))
+])))
 ticket_mlp.save_ticket_mlp(run, data)
 results = ticket_routing.compare_ticket_classifiers(tickets)
 table = ticket_routing.classifier_comparison(results)
@@ -152,14 +191,28 @@ These calls reuse the cached encoder without model fitting. Continue in the
 same session; stores and calibration exports must have new destinations.
 
 ```python
-from src import policy_chunks, rag, rag_evaluation, rag_refusal, llm
+from src import policy_chunks, policy_vectors, rag, rag_evaluation, rag_refusal, llm
 
 source = policy_chunks.read_handbook()
 sections = policy_chunks.section_chunks(source)
 fixed = policy_chunks.fixed_chunks(source)
+print("Section/fixed chunk counts:", len(sections), len(fixed))
+for chunk in fixed[1:4]:
+    print(chunk["id"], chunk["start"], chunk["end"], repr(chunk["text"]))
 store = rag.build_store(sections, source)
 fixed_store = rag.build_store(fixed, source, revision=store["revision"])
 rag.save_store(store)
+cosine = policy_vectors.verify_cosine(
+    np.array([chunk["vector"] for chunk in store["chunks"]]), pairs=24
+)
+print(markdown_table(pd.DataFrame(cosine["pairs"])))
+print("Largest cosine difference:", repr(cosine["max_absolute_difference"]))
+print(markdown_table(pd.DataFrame(rag.retrieve("When does an approved card refund arrive?", store=store))))
+policy = next(chunk for chunk in store["chunks"] if chunk["id"] == "P05")
+prompt = llm.build_prompt("A payment was deducted but no order appeared. What happens?", [policy], [])
+print(prompt)
+print(llm.mock_llm(prompt))
+print(llm.mock_llm(llm.build_prompt("Unrelated question", [], [], context_sufficient=False)))
 evaluation = rag_evaluation.evaluate_retrieval(store, fixed_store)
 payload = {
     "store_source_sha256": store["source_sha256"],
@@ -175,7 +228,9 @@ print(markdown_table(pd.DataFrame(evaluation["questions"])))
 print(markdown_table(pd.DataFrame(evaluation["analysis"])))
 calibration = rag_refusal.calibrate_refusal(store)
 rag_refusal.save_calibration(calibration, llm.THRESHOLD_PATH)
-print(rag_refusal.evaluate_answers(store, calibration))
+answers = rag_refusal.evaluate_answers(store, calibration)
+print(markdown_table(pd.DataFrame(answers["rows"])))
+print({key: value for key, value in answers.items() if key != "rows"})
 ```
 
 Outputs are `policy_store/sections.json`, `policy_retrieval_evaluation.json` and
@@ -192,7 +247,9 @@ No fitting or exports are required. On the committed fitted artifacts, these
 calls regenerate complete report blocks:
 
 ```python
-from src import agent_evaluation as agent_eval
+from src import agent_evaluation as agent_eval, tool_evaluation
+
+print(tool_evaluation.report_block("E1", tool_evaluation.tool_evidence()))
 
 for part, collect in (
     ("E2", agent_eval.routing_evidence),

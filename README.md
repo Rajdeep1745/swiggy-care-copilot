@@ -7,9 +7,8 @@ classification, policy retrieval and a deterministic care agent with memory.
 The project uses the supplied synthetic orders, tickets and policy handbook.
 It runs locally on CPU without a paid API or external LLM.
 
-Parts A–F are implemented. Reviewed the successful local HTTP run, twenty-order
-probability agreement, warm batch benchmark and responsible AI documentation.
-The final submission audit has not started.
+Parts A–F implement the complete local workflow. Reports contain measured model
+results, policy evaluations, conversation traces and local API evidence.
 
 Complete methods, numerical tables and interpretations are in the reports below.
 The results describe small synthetic benchmarks, not performance on real care
@@ -52,6 +51,24 @@ get_embedding_model(
 
 Subsequent inference uses the local cache. Package versions are pinned in
 `requirements.txt`; notebooks have a separate optional requirements file.
+
+The native cache and Docker's `embedding_cache` volume are separate. Before the
+first Docker text, retrieval or agent call, populate its cache explicitly:
+
+```powershell
+docker compose run --rm care python -c "from src.embeddings import get_embedding_model; get_embedding_model(revision='1110a243fdf4706b3f48f1d95db1a4f5529b4d41', allow_download=True)"
+```
+
+This one-time provisioning call may download the free pinned weights. Later
+inference uses local files only. A populated native cache alone does not make
+the weights available inside Docker. Verify offline Docker loading with:
+
+```powershell
+docker compose run --rm care python -c "from src.embeddings import get_embedding_model; print(get_embedding_model(revision='1110a243fdf4706b3f48f1d95db1a4f5529b4d41').get_sentence_embedding_dimension())"
+```
+
+The expected dimension is 384. Missing cached weights produce an artifact error;
+the risk-only health check does not test these dependencies.
 
 Start the local API in a dedicated terminal from the repository root:
 
@@ -146,10 +163,16 @@ docker compose run --rm care python -m src.api_evaluation benchmark
 
 Here `--mode native` inspects the current Python process inside the container,
 which shares the server environment; the startup command still identifies
-Docker serving. For a native server, use `.\.venv\Scripts\python.exe -m
-src.api_evaluation` with `health` or `requests`, `--mode native`, and
-`--startup-command ".\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1"`.
-Use that same interpreter for `benchmark`. The commands print complete
+Docker serving. For a native server started with the command in Setup, use:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.api_evaluation health --mode native --startup-command ".\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1"
+.\.venv\Scripts\python.exe -m src.api_evaluation requests --mode native --startup-command ".\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1"
+.\.venv\Scripts\python.exe -m src.api_evaluation benchmark
+```
+
+The recorded F3 timings used native Windows Python. Treat Docker benchmark
+timings as a separate measurement. The commands print complete
 F1/F2/F3 report blocks for `docs/api_log.md`; no report is silently replaced.
 The benchmark uses temporary CSV files, not the canonical inputs or models.
 Narrative interpretations remain versioned text; numerical reports are derived

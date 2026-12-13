@@ -126,7 +126,10 @@ def test_routing_choice_roundtrip_preserves_work_and_normalizes_text_eol(
     for name in routing.ROUTING_ARTIFACTS:
         if name.endswith((".json", ".csv")):
             target = artifact_root / name
-            target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
+            # Native Windows text fixtures may already contain CRLF.
+            normalized = target.read_bytes().replace(b"\r\n", b"\n")
+            target.write_bytes(normalized.replace(b"\n", b"\r\n"))
+            assert b"\r\r\n" not in target.read_bytes()
     assert routing.load_ticket_routing(artifact_root)["classifier"] == "mlp"
     weights = artifact_root / "models/ticket_mlp_v1.pt"
     weights.write_bytes(weights.read_bytes() + b"changed")
