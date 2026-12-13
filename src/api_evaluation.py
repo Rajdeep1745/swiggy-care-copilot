@@ -1,4 +1,4 @@
-"""F1 runtime inspection and explicit live health evidence; no server startup."""
+"""F1–F2 runtime inspection and explicit local HTTP evidence; no server startup."""
 
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
@@ -9,11 +9,13 @@ import subprocess
 import sys
 from time import perf_counter
 from urllib.parse import urlparse
+from uuid import uuid4
 
 import httpx
 
 from src.data import PROJECT_ROOT, read_orders
-from src.predict import CLEANED_FIELDS
+from src.predict import CLEANED_FIELDS, RISK_THRESHOLD
+from src.text import TICKET_CATEGORIES
 
 
 DOCKER_START = "docker compose up care"
@@ -142,11 +144,111 @@ def health_evidence(
     }
 
 
+def live_requests(
+    startup_command: str,
+    server_env: dict,
+    base_url: str = "http://127.0.0.1:8000",
+) -> dict:
+    """Capture actual health and POST responses, including same-session follow-up."""
+    evidence = health_evidence(startup_command, server_env, base_url)
+    first, second = cleaned_payloads()
+    invalid = dict(first)
+    del invalid["customer_id"]
+    session = f"part-f-{uuid4().hex}"
+    cases = [
+        ("/predict-risk", first, 200),
+        ("/predict-risk", second, 200),
+        ("/predict-risk", invalid, 422),
+        ("/triage", {"text": "my order has not arrived and it is late"}, 200),
+        ("/triage", {"text": "Payment failed but money was deducted from my account"}, 200),
+        ("/triage", {"text": "   "}, 422),
+        ("/ask", {"message": "My order ORD000266 was very late.", "session_id": session}, 200),
+        ("/ask", {"message": "Will I get any compensation for it?", "session_id": session}, 200),
+        ("/ask", {"message": "How long does a card refund take?"}, 422),
+        ("/ask", {"message": "Where is ORD00026?", "session_id": session + "-malformed"}, 200),
+        ("/ask", {
+            "message": "ORD999999 never reached me",
+            "session_id": session + "-unknown",
+        }, 200),
+    ]
+    seen = set()
+    with httpx.Client(
+        base_url=_local_url(base_url), timeout=120,
+        trust_env=False, follow_redirects=False,
+    ) as client:
+        for path, payload, expected in cases:
+            context = (
+                "First POST to this route in this run; lazy dependencies may be cold. "
+                "Server may have earlier traffic."
+                if path not in seen
+                else "Later call in this run; dependencies used by earlier calls "
+                "may be warm."
+            )
+            row = _call(client, "POST", path, payload, context)
+            evidence["calls"].append(row)
+            evidence["checks"][f"call_{len(evidence['calls'])}_status"] = (
+                row["status"] == expected
+            )
+            seen.add(path)
+    asks = [row for row in evidence["calls"] if row["path"] == "/ask"]
+    def actions(row):
+        return [item["action"] for item in row["response"].get("trace", [])]
+
+    followup = asks[1]["response"]
+    evidence["checks"].update({
+        "same_session_order_followup": (
+            asks[0]["request"]["session_id"] == asks[1]["request"]["session_id"]
+        ),
+        "followup_remembers_order": (
+            followup.get("perception", {}).get("order_candidates") == []
+            and any(
+                item.get("action_input", {}).get("order_id") == "ORD000266"
+                for item in followup.get("trace", [])
+            )
+            and "104" in followup.get("answer", "")
+            and "100" in followup.get("answer", "")
+        ),
+        "malformed_no_tools": asks[3]["status"] == 200 and actions(asks[3]) == [],
+        "unknown_only_lookup": (
+            asks[4]["status"] == 200 and actions(asks[4]) == ["get_order_details"]
+        ),
+    })
+    for index, row in enumerate(evidence["calls"], 1):
+        body = row["response"]
+        if row["path"] == "/predict-risk" and row["status"] == 200:
+            probability = body.get("risk_probability")
+            evidence["checks"][f"call_{index}_risk_contract"] = (
+                isinstance(probability, (int, float))
+                and not isinstance(probability, bool)
+                and 0 <= probability <= 1
+                and body.get("threshold") == RISK_THRESHOLD
+                and body.get("flag") is (probability >= RISK_THRESHOLD)
+            )
+        elif row["path"] == "/triage" and row["status"] == 200:
+            confidence = body.get("confidence")
+            evidence["checks"][f"call_{index}_triage_contract"] = (
+                body.get("category") in TICKET_CATEGORIES
+                and isinstance(confidence, (int, float))
+                and not isinstance(confidence, bool)
+                and 0 <= confidence <= 1
+            )
+        elif row["path"] == "/ask" and row["status"] == 200:
+            evidence["checks"][f"call_{index}_agent_contract"] = (
+                isinstance(body.get("answer"), str)
+                and isinstance(body.get("trace"), list)
+                and all(
+                    set(item) == {"thought", "action", "action_input", "observation"}
+                    for item in body["trace"]
+                )
+            )
+    return evidence
+
+
 def _json(value) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False)
 
 
-def http_report(evidence: dict, task="F1") -> str:
+def http_report(evidence: dict, task="F2") -> str:
     """Return one complete replacement block for docs/api_log.md."""
     context = {
         key: value for key, value in evidence.items()

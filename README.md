@@ -7,8 +7,10 @@ classification, policy retrieval and a deterministic care agent with memory.
 The project uses the supplied synthetic orders, tickets and policy handbook.
 It runs locally on CPU without a paid API or external LLM.
 
-Parts A–E are complete. Part F's API is implemented and its live health response
-is verified. Live POST evidence, benchmarks and the Part F gate remain pending.
+Parts A–E are complete. Part F's API is implemented; its live health response is verified.
+The first F2 POST run exposed a missing Docker embedding cache. Restored the
+existing offline cache; a successful HTTP rerun, benchmarks and the Part F gate
+remain pending.
 
 | Result                                 | Measured value                              |
 | -------------------------------------- | ------------------------------------------- |
