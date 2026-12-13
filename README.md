@@ -95,6 +95,31 @@ restart and cannot be shared across workers. Stop the server with Ctrl+C.
 
 ## How to reproduce
 
+### Interactive terminal demonstration
+
+After completing Setup, run one file from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe demo.py
+```
+
+On Linux/macOS use `.venv/bin/python demo.py`. With the prepared Docker image
+and embedding cache, use `docker compose run --rm --no-deps care python demo.py`.
+No API server is needed. The menu provides care chat, ticket classification and
+risk lookup for existing synthetic order IDs. It calls the same saved inference
+functions used by the API; it does not test HTTP transport or retrain models.
+
+Choose **1** and enter `My order ORD000266 is late. Am I eligible for compensation?`
+Then enter `What compensation do I get for the late order?` to check memory
+without repeating the ID. Policy questions such as `How long do card refunds take?`
+can be entered in the same chat. Enter `/back` to return to the menu and choose
+**4** to inspect the last complete response, tool observations and memory metadata.
+Choose **2** for ticket text, **3** for an order ID, **5** to reset memory or **0**
+to exit. Ctrl+C or end-of-input also exits. Memory lasts only for this process.
+The responder is deterministic and handbook-grounded; it is not a general chatbot.
+
+### Reproduction checks
+
 The repository includes the raw data, processed tables and fitted models.
 Reproduce the raw-data and Part A pipeline in an isolated temporary directory:
 
