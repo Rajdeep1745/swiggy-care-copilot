@@ -1,0 +1,62 @@
+"""E2 routing evidence; imports never run conversations or train models."""
+
+import json
+from typing import Any
+
+from src.agent import run_agent
+from src.memory import Memory
+from src.tool_evaluation import markdown_table
+
+
+def _turn(message: str, session: Memory) -> dict[str, Any]:
+    result = run_agent(message, session)
+    return {
+        "turn": session.turn_count,
+        "message": message,
+        "tools_called": [row["action"] for row in result["trace"]],
+        **result,
+    }
+
+
+def routing_evidence() -> list[dict[str, Any]]:
+    """Exercise representative routing paths in independent sessions."""
+    return [
+        _turn(message, Memory())
+        for message in (
+            "ORD000002 was fine, just checking the status",
+            "How long does a card refund take?",
+            "What is my name?",
+            "Hello, my name is Mira from Jaipur.",
+            "Explain lunar geology.",
+        )
+    ]
+
+
+def report_block(part: str, evidence: Any) -> str:
+    """Render the complete E2 evidence block with no phase-gate claim."""
+    if part != "E2":
+        raise ValueError("This helper currently renders E2 evidence only")
+    body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
+    body += (
+        markdown_table(
+            [
+                {
+                    "turn": index,
+                    "message": row["message"],
+                    "tools": ", ".join(row["tools_called"]),
+                    "history_words": row["memory"]["history_words"],
+                    "older_messages_omitted": row["memory"]["older_messages_omitted"],
+                }
+                for index, row in enumerate(evidence, 1)
+            ]
+        )
+        + "\n\n"
+    )
+    body += "History words measure the prior-turn view; omitted messages remain in full memory. Empty traces mean no action tool ran.\n\n"
+    body += (
+        "```json\n"
+        + json.dumps(evidence, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n```"
+    )
+    body += "\n\nReview failed checks or unexpected answers before declaring this sub-part complete. Policy source citations do not establish policy applicability."
+    return f"<!-- E2_RESULTS_START -->\n### E2 — Manual notebook results\n\n{body}\n<!-- E2_RESULTS_END -->"
