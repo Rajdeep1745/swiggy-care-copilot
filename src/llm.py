@@ -24,7 +24,7 @@ def build_prompt(
 ) -> str:
     """Frame JSON-escaped data so embedded headers/newlines cannot forge context.
 
-    Chunks use id/text, or source/text for a future MEMORY context. History is
+    Chunks use id/text, or source/text for a MEMORY context. History is
     explicitly non-evidence; Part E must put grounded memory facts in a chunk.
     """
     if not isinstance(query, str):

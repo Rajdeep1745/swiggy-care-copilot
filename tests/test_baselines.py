@@ -15,7 +15,9 @@ from src.data import read_orders
 @pytest.fixture(autouse=True)
 def forbid_fitting(monkeypatch):
     def forbidden(*args, **kwargs):
-        raise AssertionError("Real model/scaler fitting is reserved for the student")
+        raise AssertionError(
+            "Real model/scaler fitting is disabled in verification tests"
+        )
 
     monkeypatch.setattr(StandardScaler, "fit", forbidden)
     monkeypatch.setattr(LogisticRegression, "fit", forbidden)

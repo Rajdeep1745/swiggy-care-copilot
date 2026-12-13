@@ -11,7 +11,7 @@ from src.data import read_orders
 @pytest.fixture(autouse=True)
 def forbid_model_training(monkeypatch):
     def forbidden(*args, **kwargs):
-        raise AssertionError("Training is reserved for the student's manual run")
+        raise AssertionError("Model fitting is disabled in verification tests")
 
     monkeypatch.setattr(segments.StandardScaler, "fit", forbidden)
     monkeypatch.setattr(segments.KMeans, "fit", forbidden)

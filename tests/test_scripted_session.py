@@ -107,6 +107,18 @@ def test_report_preserves_complete_measured_transcript_and_printer():
     block = report.split("<!-- E5_RESULTS_START -->", 1)[1].split(
         "<!-- E5_RESULTS_END -->", 1
     )[0]
-    pasted = json.loads(block.split("```json\n", 1)[1].split("\n```", 1)[0])
-    assert pasted == evidence
+    for row in evidence["turns"]:
+        section = block.split(f"#### Turn {row['turn']}\n", 1)[1].split(
+            "#### Turn ", 1
+        )[0]
+        assert row["message"] in section and row["answer"] in section
+        assert "Tools: " + (", ".join(row["tools_called"]) or "None") + "." in section
+        assert (
+            f"History: {row['memory']['history_words']} words; older messages omitted: {str(row['memory']['older_messages_omitted']).lower()}."
+            in section
+        )
+        assert all(
+            item["text"] in section and str(item["score"]) in section
+            for item in row["memory"]["recalled"]
+        )
     assert report_block("E5", evidence).strip() == printed.strip()

@@ -24,7 +24,9 @@ from src.train import (
 @pytest.fixture(autouse=True)
 def forbid_fitting(monkeypatch):
     def forbidden(*args, **kwargs):
-        raise AssertionError("Model/preprocessor fitting is reserved for the student")
+        raise AssertionError(
+            "Model/preprocessor fitting is disabled in verification tests"
+        )
 
     monkeypatch.setattr(StandardScaler, "fit", forbidden)
     monkeypatch.setattr(KMeans, "fit", forbidden)

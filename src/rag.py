@@ -1,7 +1,6 @@
 """D3: plain-file policy store and exhaustive manual-cosine retrieval.
 
-D1 chunking and D2 similarity live in separate modules so each notebook's work
-can be reviewed and committed without including later prepared sub-parts.
+Chunking, vector construction and retrieval use separate modules.
 """
 
 from collections.abc import Mapping

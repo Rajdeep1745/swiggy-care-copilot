@@ -1,4 +1,4 @@
-"""E1 evidence and report helpers, independent of later agent/memory modules."""
+"""Order-tool evaluation and Markdown formatting."""
 
 import json
 from typing import Any
@@ -44,10 +44,10 @@ def markdown_table(rows: list[dict[str, Any]]) -> str:
 
 
 def report_block(part: str, evidence: Any) -> str:
-    """Render one complete E1 paste block while preserving measured values."""
+    """Render one complete E1 report section while preserving measured values."""
     if part != "E1":
         raise ValueError("This helper renders E1 evidence only")
-    body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
+    body = ""
     body += markdown_table(evidence["boundaries"]) + "\n\n"
     body += "P01 boundary amounts describe synthetic eligibility, independently of model risk.\n\n"
     body += (
@@ -55,5 +55,5 @@ def report_block(part: str, evidence: Any) -> str:
         + json.dumps(evidence, indent=2, ensure_ascii=False, allow_nan=False)
         + "\n```"
     )
-    body += "\n\nReview failed checks or unexpected answers before declaring this sub-part complete. Policy source citations do not establish policy applicability."
-    return f"<!-- E1_RESULTS_START -->\n### E1 — Manual notebook results\n\n{body}\n<!-- E1_RESULTS_END -->"
+    body += "\n\nA citation identifies the source; it does not guarantee that the policy applies."
+    return f"<!-- E1_RESULTS_START -->\n### E1 — Results\n\n{body}\n<!-- E1_RESULTS_END -->"

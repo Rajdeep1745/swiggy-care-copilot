@@ -146,7 +146,7 @@ def train_ticket_mlp(
     seed: int = 42,
     verbose: bool = False,
 ) -> dict[str, Any]:
-    """MANUAL TRAINING: run >=100 CPU epochs with the prescribed five-step loop.
+    """Run >=100 CPU epochs with the prescribed five-step loop.
 
     Use only training arrays. Record sample-weighted epoch mean loss every ten
     epochs, with dropout active; no holdout feedback or artifact writes occur.

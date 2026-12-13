@@ -16,7 +16,7 @@ from src import train
 def forbid_experiments(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError(
-            "Model fits and permutation runs are reserved for the student"
+            "Model fits and permutation runs are disabled in verification tests"
         )
 
     for estimator in (

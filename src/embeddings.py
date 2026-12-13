@@ -33,7 +33,7 @@ def _create_embedding_encoder(revision: str | None, allow_download: bool) -> Any
         if not allow_download:
             raise FileNotFoundError(
                 "MiniLM is not cached locally. Run the explicit allow_download=True "
-                "notebook step once, then reuse the cache offline."
+                "download call once, then reuse the cache offline."
             ) from error
         raise
 

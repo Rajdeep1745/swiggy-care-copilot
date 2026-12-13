@@ -182,7 +182,7 @@ def save_segmentation(
 ) -> tuple[Path, Path, Path]:
     """Explicitly export three new B1 artifacts; refuse existing destinations.
 
-    No fitting occurs here. Only save a pipeline fitted manually.
+    No fitting occurs here. Save an existing fitted pipeline.
     """
     _validate_mapping(mapping)
     customers = build_customer_table(orders)

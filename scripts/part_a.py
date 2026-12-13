@@ -158,7 +158,7 @@ Generator SHA-256: `{_sha256(root / 'src/generate_data.py')}`.
 Raw reproduction must use a separate temporary directory. Never regenerate over
 the canonical raw files. Processed CSVs and reports are reproducible outputs.
 
-## Raw audit contract and counts
+## Raw data
 
 `audit_orders(df)` returns a dictionary with `shape` (rows, columns), `dtypes`
 (column-to-string mapping), `missing_counts` (column-to-integer mapping),
@@ -227,7 +227,7 @@ and **{cleaned['order_id'].nunique()} unique order IDs**. Source frames are copi
 `cleaning_metadata.json` records fixed medians/fences, versions and source hashes;
 future inference must reuse the fitted statistics rather than refit on requests.
 
-## Feature contract and evaluation limitations
+## Features and limitations
 
 `build_features` returns a new, unscaled table, preserving IDs, original categories,
 and the target when supplied. It also works without `refund_requested`. Dates

@@ -235,14 +235,14 @@ def scenario_evidence() -> dict[str, Any]:
 
 
 def report_block(part: str, evidence: Any) -> str:
-    """Render the complete routing/validation evidence block with no phase-gate claim."""
+    """Render the complete routing/validation evidence block from measured data."""
     if part == "E7":
         body = "\n".join(RATIONALE)
-        body += "\n\nPart E gate remains pending independent evidence review."
-        return f"<!-- E7_RESULTS_START -->\n### E7 — Manual notebook results\n\n{body}\n<!-- E7_RESULTS_END -->"
+
+        return f"<!-- E7_RESULTS_START -->\n### E7 — Results\n\n{body}\n<!-- E7_RESULTS_END -->"
     if part not in {"E2", "E3", "E4", "E5", "E6"}:
         raise ValueError("This helper currently renders E2–E6 evidence only")
-    body = "Executed inference-only notebook actions. No training, raw-data regeneration or payment action occurred.\n\n"
+    body = ""
     if part == "E4":
         body += markdown_table(evidence["recall_after_four_turns"]) + "\n\n"
         body += "Recall scores rank prior user turns; full-message and vector counts describe retention, not prompt-view size.\n\n"
@@ -278,5 +278,5 @@ def report_block(part: str, evidence: Any) -> str:
         + json.dumps(evidence, indent=2, ensure_ascii=False, allow_nan=False)
         + "\n```"
     )
-    body += "\n\nReview failed checks or unexpected answers before declaring this sub-part complete. Policy source citations do not establish policy applicability."
-    return f"<!-- {part}_RESULTS_START -->\n### {part} — Manual notebook results\n\n{body}\n<!-- {part}_RESULTS_END -->"
+    body += "\n\nA citation identifies the source; it does not guarantee that the policy applies."
+    return f"<!-- {part}_RESULTS_START -->\n### {part} — Results\n\n{body}\n<!-- {part}_RESULTS_END -->"

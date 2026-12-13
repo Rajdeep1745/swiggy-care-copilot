@@ -935,7 +935,7 @@ def forest_top_features(forest_pipeline: Pipeline) -> pd.DataFrame:
 def forest_permutation_report(
     forest_pipeline: Pipeline, features: pd.DataFrame, target: pd.Series
 ) -> pd.DataFrame:
-    """MANUAL EVALUATION: score fixed-forest test shuffles; never fit an estimator.
+    """Score fixed-forest test shuffles; never fit an estimator.
 
     Compute all 36 columns with ROC AUC, ten repeats, seed 42 and one worker;
     report only the SAME ten features selected by training impurity beforehand.

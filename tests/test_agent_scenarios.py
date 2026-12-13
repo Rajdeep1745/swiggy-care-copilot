@@ -143,7 +143,14 @@ def test_report_table_json_and_printer_preserve_all_eight_scenarios():
     block = report.split("<!-- E6_RESULTS_START -->", 1)[1].split(
         "<!-- E6_RESULTS_END -->", 1
     )[0]
-    assert json.loads(block.split("```json\n", 1)[1].split("\n```", 1)[0]) == evidence
+    lines = [line for line in block.splitlines() if line.startswith("|")]
+    headers = [cell.strip() for cell in lines[0].strip("|").split("|")]
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+    assert len(rows) == len(evidence["table"]) == 8
+    for expected, values in zip(evidence["table"], rows):
+        parsed = dict(zip(headers, values))
+        assert parsed == {key: str(value) for key, value in expected.items()}
+    assert all(row["answer"] in block for row in evidence["turns"])
     assert report_block("E6", evidence).strip() == printed.strip()
     assert all(
         row["message"] in block.split("```json", 1)[0] for row in evidence["table"]

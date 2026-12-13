@@ -128,7 +128,7 @@ def make_text_vectorizers() -> dict[str, CountVectorizer | TfidfVectorizer]:
 
 
 def fit_descriptive_text_matrices(corpus: Sequence[Sequence[str]]) -> dict[str, Any]:
-    """MANUAL FITTING: learn full-corpus BoW/TF-IDF for C2 description only.
+    """Learn full-corpus BoW/TF-IDF for C2 description only.
 
     Return each fitted vectorizer and its sparse matrix under bow/tfidf keys.
     Reject an empty corpus or all-empty documents before invoking fitting. This
@@ -352,7 +352,7 @@ def _ticket_table_hash(tickets: pd.DataFrame) -> str:
 
 
 def fit_ticket_classifier(training_tickets: pd.DataFrame) -> Pipeline:
-    """MANUAL TRAINING: fit fresh TF-IDF and logistic regression on training rows.
+    """Fit fresh TF-IDF and logistic regression on training rows.
 
     Pass only the train frame from split_tickets. Record its exact ID order and
     text/label fingerprint for export validation. No files are written here.

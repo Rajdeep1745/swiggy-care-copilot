@@ -17,7 +17,7 @@ from src import train
 def forbid_fitting(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError(
-            "Search, model and scaler fits are reserved for the student"
+            "Search, model and scaler fits are disabled in verification tests"
         )
 
     for estimator in (

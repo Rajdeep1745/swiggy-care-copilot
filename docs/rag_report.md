@@ -1,30 +1,12 @@
-# Policy retrieval and grounded answers report
+# Part D — Policy retrieval and grounded answers
 
-**Part D status: Complete — D1–D7 reviewed; completion gate PASS.**
-
-Completed policy chunking, shared cached embeddings, manual cosine, plain-file retrieval, the prescribed retrieval comparison, grounded prompt/mock answers, single-threshold refusal evaluation and the retrieval-versus-training discussion. Reviewed all seven executed notebooks and verified their measured evidence without fitting or retraining models. Part E has not started.
-
-## Completed sub-parts and notebook evidence
-
-| Sub-part | Scope                                      | Completion status | Notebook                                                                        |
-| -------- | ------------------------------------------ | ----------------- | ------------------------------------------------------------------------------- |
-| D1       | Section and fixed-character chunking       | Complete          | [17 — Policy chunking](../notebooks/17_d1_policy_chunking.ipynb)                |
-| D2       | Embeddings and manual cosine               | Complete          | [18 — Embeddings and cosine](../notebooks/18_d2_embeddings_and_cosine.ipynb)    |
-| D3       | Plain-file store and top-k retrieval       | Complete          | [19 — Store and retrieval](../notebooks/19_d3_policy_store_and_retrieval.ipynb) |
-| D4       | Semantic and keyword retrieval experiments | Complete          | [20 — Retrieval experiments](../notebooks/20_d4_retrieval_experiments.ipynb)    |
-| D5       | Grounded prompt and deterministic mock     | Complete          | [21 — Prompt and mock](../notebooks/21_d5_grounded_prompt_and_mock.ipynb)       |
-| D6       | Score threshold and refusal evaluation     | Complete          | [22 — Refusal calibration](../notebooks/22_d6_refusal_calibration.ipynb)        |
-| D7       | Retrieval tradeoffs and final review       | Complete          | [23 — Tradeoffs and review](../notebooks/23_d7_rag_tradeoffs_and_review.ipynb)  |
-
-### Evidence layout
-
-Each sub-part retains preparation/method notes, its complete measured BEGIN/END report block and a completion review. All seven blocks now contain reviewed notebook output. The notebook report printers and their regression checks preserve source text inside fenced examples and fit these exact slots. Any later reviewed rerun can replace its matching block while retaining the surrounding method and review sections.
+Compared section and fixed-size policy chunks using semantic and keyword retrieval. Evaluated answers and refusals with a deterministic mock grounded in the supplied handbook.
 
 ## D1 — Policy chunking
 
-### Preparation and method
+### Method
 
-Prepared section and fixed-character chunkers in
+Implemented section and fixed-character chunkers in
 [`src/policy_chunks.py`](../src/policy_chunks.py). The section chunker retains
 each policy heading, ID and complete text, with exactly P01–P12 required. The fixed chunker slices the entire
 handbook into consecutive 200-character chunks, including the final partial
@@ -34,10 +16,9 @@ Offsets refer to the UTF-8 handbook string after universal-newline reading.
 The canonical handbook remains unchanged.
 
 Recorded both chunk counts, the final chunk length and three verbatim boundary
-examples below. Retained the count table, source-offset table and count graph
-in the executed notebook. Explained the specific information lost at each cut.
+examples below. Explained the specific information lost at each cut.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D1 -->
 
@@ -91,55 +72,17 @@ Cutting words damages lexical cues and separates conditions from their outcomes.
 F002 cuts `payment` into `paym`/`ent` and mixes late-delivery and refund policies. F003 starts with the remaining `ent` fragment and splits `placed` into `pl`/`aced`, weakening the contrast between refund approval and order placement. F004 starts with `aced` and ends before the customer-preference clause, so the choice between refund and replacement is incomplete.
 <!-- END D1 -->
 
-### Completion review
-
-**Gate: PASS — D1.**
-
-| Criterion ID | Requirement                                               | Verified evidence                                                                                             | Status | Action needed |
-| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| D1.1         | Exactly twelve complete policy chunks with IDs            | P01–P12; original text matches source intervals                                                               | PASS   | None          |
-| D1.2         | Consecutive 200-character chunks, including final partial | 2,976 source characters; 15 chunks; final length 176; exact full-text reconstruction                          | PASS   | None          |
-| D1.3         | Three real boundary examples and meaning analysis         | F002 [200, 400), F003 [400, 600), F004 [600, 800); pasted text, neighbours and overlaps independently matched | PASS   | None          |
-| D1.4         | Saved notebook evidence and graph                         | Four executed action cells, no saved errors; inspected 12-versus-15 count graph and recorded tables           | PASS   | None          |
-| D1.5         | Focused input, offset and chunking checks                 | Existing `tests/test_policy_chunks.py`: 11 passed in 1.43 s                                                   | PASS   | None          |
-
-Ran `docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py`:
-**11 passed in 1.43 s**. Ran the read-only evidence audit with
-`docker compose run --rm -e PYTHONPATH=/app care python .cache/audit_d1_completion.py`.
-The temporary audit aid is ignored; the reusable notebook, chunking functions
-and focused tests provide the tracked verification route.
-
-Matched the pasted counts and all three original example texts, offsets,
-neighbours and policy associations against the unchanged handbook. Inspected
-the saved graph. Hashes of all data, models and the generator remained unchanged.
-No fitting or notebook action cell was executed during verification.
-
-Preserved the manual notebook's execution counts, outputs and metadata. Updated
-only report-printing presentation and boundary explanations in its source;
-the saved historical printout predates those presentation changes. The report
-retains the measured values and original chunk text. D1 was committed as `21ab42a`.
-
-Also ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_report_output.py`:
-**25 passed in 1.40 s**. The fourteen presentation checks exercise all seven
-isolated report printers, verify complete-block replacement in this document,
-preserve handbook headings inside fenced examples and reject extra final-cell
-prints. No notebook action cells or later sub-part experiments were run.
-
-**D1 commit:** `21ab42a`. D2 completion evidence is recorded below.
-
 ## D2 — Embeddings and manual cosine
 
-### Preparation and method
+### Method
 
-Prepared embedding and similarity functions in
+Implemented embedding and similarity functions in
 [`src/policy_vectors.py`](../src/policy_vectors.py). Reuse Part C's cached CPU
-`all-MiniLM-L6-v2` encoder and recorded revision. No fitting or download is
-required by the prepared notebook.
+`all-MiniLM-L6-v2` encoder and recorded revision. The encoder uses cached weights without fitting.
 
-Embedded both original chunk sets with the shared cached CPU encoder. Recorded the actual 384-column shapes and compared manual dot-product/magnitude cosine with sklearn on 24 distinct policy-vector pairs. Retained the complete numerical table below and the difference graph in the executed notebook. The implementation returns zero for a zero vector and rejects malformed inputs.
+Embedded both original chunk sets with the shared cached CPU encoder. Recorded the actual 384-column shapes and compared manual dot-product/magnitude cosine with sklearn on 24 distinct policy-vector pairs. The implementation returns zero for a zero vector and rejects malformed inputs.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D2 -->
 
@@ -182,65 +125,19 @@ Computed cosine as the dot product divided by the product of vector magnitudes, 
 Verified 24 distinct real embedding pairs. Maximum absolute difference: 3.8857805861880479e-16, below the 1e-6 tolerance. No fitting or downloads were performed.
 <!-- END D2 -->
 
-### Completion review
-
-**Gate: PASS — D2.**
-
-| Criterion ID | Requirement                                                           | Verified evidence                                                                                              | Status | Action needed |
-| ------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| D2.1         | Shared cached MiniLM and 384 columns for both chunkers                | Section matrix 12 × 384; fixed matrix 15 × 384; Part C revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`     | PASS   | None          |
-| D2.2         | Manual dot-product/magnitude cosine and defined zero-vector behaviour | Float64 NumPy arithmetic; zero-vector result 0; invalid vectors rejected; no sklearn call inside manual cosine | PASS   | None          |
-| D2.3         | At least 20 real pairs within 1e-6, with maximum reported             | 24 distinct pairs; recorded maximum 3.8857805861880479e-16; offline Docker maximum 4.4408920985006262e-16      | PASS   | None          |
-| D2.4         | Complete measured table and notebook graph                            | All 24 pasted rows match saved outputs; four executed action cells, no saved errors; graph inspected           | PASS   | None          |
-| D2.5         | Focused arithmetic and encoder-contract verification                  | D1/D2 suite: 19 passed in 5.49 s; D2 contributes 8 checks                                                      | PASS   | None          |
-
-Ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py`:
-**19 passed in 5.49 s**. Checked zero and antiparallel vectors, large finite
-inputs, nonfinite/mismatched inputs, original-text encoder calls, revision
-forwarding and distinct-pair comparison counts without fitting a model.
-
-Ran the read-only offline evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d2_completion.py
-```
-
-The temporary audit aid is ignored; reusable verification remains in
-`src/policy_vectors.py`, the executed D2 notebook and its focused tests.
-Matched both embedding-shape rows, every index and numeric value in the 24-row
-pasted table, its maximum-difference arithmetic and the saved encoder revision
-against the notebook outputs. Inspected the saved difference graph.
-
-Re-encoded the unchanged policy chunks using only the cached CPU MiniLM revision.
-Both embedding shapes reproduced. The maximum saved-versus-offline cosine-score
-difference was **1.9148518370926126e-07**, within 1e-6.
-The regenerated manual-versus-sklearn maximum was
-**4.4408920985006262e-16**. These cross-environment floating-point
-differences are recorded separately; the original measured table and its
-**3.8857805861880479e-16** maximum remain unchanged.
-
-Guarded fitting, backward passes, optimizer steps and network connections during
-the audit. Verified encoder reuse and the resolved revision. Preserved every
-data/model/generator hash and the D2 notebook's original bytes, outputs,
-execution counts and metadata. No training, download, notebook action-cell
-execution or policy-store export occurred during verification.
-
-**D2 commit:** `0c9dfaa`. D3 completion evidence is recorded below.
-
 ## D3 — Plain-file store and retrieval
 
-### Preparation and method
+### Method
 
-Prepared store validation, JSON persistence and exhaustive retrieval in
+Implemented store validation, JSON persistence and exhaustive retrieval in
 [`src/rag.py`](../src/rag.py). The intended section-store path is
 `data/processed/policy_store/sections.json`. Each entry retains its ID, original
 text, source offsets and vector; metadata records the encoder revision,
 dimension and source checksum.
 
-Exported the section store explicitly in the D3 notebook and verified its JSON round trip. Recorded the demonstration query's actual top-three IDs, texts and scores below. Retained the result table and graph in the executed notebook. Retrieval scores all chunks using the same pinned encoder and manual cosine, sorts by descending score and breaks exact ties by ascending chunk ID.
+Saved the section store and verified its JSON round trip. Recorded the demonstration query's actual top-three IDs, texts and scores below. Retrieval scores all chunks using the same pinned encoder and manual cosine, sorts by descending score and breaks exact ties by ascending chunk ID.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D3 -->
 
@@ -258,63 +155,11 @@ Example query: When does an approved card refund arrive?
 
 <!-- END D3 -->
 
-### Completion review
-
-**Gate: PASS — D3.**
-
-| Criterion ID | Requirement                                                       | Verified evidence                                                                                                         | Status | Action needed |
-| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| D3.1         | Persist every section ID, original text and vector as plain files | `data/processed/policy_store/sections.json`: P01–P12, source offsets and a finite nonzero 12 × 384 matrix                 | PASS   | None          |
-| D3.2         | Record source and encoder provenance; verify round trip           | Source checksum and Part C revision matched; exact JSON reload; maximum vector difference 0                               | PASS   | None          |
-| D3.3         | Same-model query embedding and exhaustive manual scoring          | All twelve scores checked; top-three IDs P02 → P01 → P05 reproduced; manual-versus-sklearn maximum 1.3877787807814457e-16 | PASS   | None          |
-| D3.4         | Descending order, stable ties and clear input behaviour           | Ascending-ID ties; empty/blank query and invalid k rejected; k above store size returns all twelve                        | PASS   | None          |
-| D3.5         | Actual notebook evidence and focused checks                       | Four executed action cells, no saved errors; pasted result table and saved graph reviewed; 31 D1–D3 tests passed          | PASS   | None          |
-
-Ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py`:
-**31 passed in 3.21 s**, including twelve D3 checks. Covered plain-file round
-trips, overwrite rejection, exact query/revision forwarding, result ordering,
-ties, invalid input and corrupt store metadata, source offsets and vectors.
-
-Ran the read-only offline evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d3_completion.py
-```
-
-The temporary audit aid is ignored; reusable verification remains in `src/rag.py`,
-the executed D3 notebook and `tests/test_policy_store.py`. Verified each stored
-ID, complete text and source interval against the canonical handbook; checked
-all 384 values per policy for finiteness and a nonzero vector. Confirmed revision
-`1110a243fdf4706b3f48f1d95db1a4f5529b4d41` and source SHA-256
-`263ecec27cb7bd22d93c26fba737dac04c95a214fea5acc87fb9fcc54029dc5e`. The exported store's byte SHA-256 is
-`cd929f3d6c77abbec91d52ef7773a9023678fabf96e343aa8d960cdd318ba0b8`.
-
-Saved and reloaded the real store in a temporary directory with exact equality
-and maximum vector difference **0**. Confirmed overwrite rejection without
-changing the canonical export. Matched all three pasted IDs, original texts and
-scores to the saved notebook output and inspected the top-three score graph.
-
-Offline CPU inference reproduced the P02 → P01 → P05 ranking. The maximum
-saved-versus-offline score difference was **1.073524218964117e-07**.
-All twelve manual scores agreed with sklearn within
-**1.3877787807814457e-16**. Re-encoded policy vectors differed from the
-saved export by at most **1.5646219253540039e-07**. These small
-cross-environment floating-point differences are below 1e-6; the original store
-and measured notebook/report scores remain unchanged.
-
-Guarded fitting, backward passes, optimizer steps and network connections during
-verification. Preserved all data/model/generator hashes and the D3 notebook's
-original bytes, execution counts, outputs and metadata. No training, download,
-notebook action-cell execution or canonical artifact replacement occurred.
-
-**D3 commit:** `3f9c6ca`. D4 completion evidence is recorded below.
-
 ## D4 — Retrieval experiments
 
-### Preparation and method
+### Method
 
-Prepared evaluation in
+Implemented evaluation in
 [`src/rag_evaluation.py`](../src/rag_evaluation.py). Evaluated the twelve exact questions and labels supplied in the brief using semantic section retrieval, semantic fixed-chunk retrieval and the section-based keyword baseline.
 
 The keyword baseline counts distinct query tokens present in a chunk after
@@ -322,11 +167,11 @@ lowercasing, ASCII word/number tokenization and English stop-word removal.
 Exact score ties use ascending chunk IDs. A fixed chunk counts as correct only
 when its source interval overlaps the expected policy section.
 
-Recorded every expected policy, top-one result, top-three decision and fixed-chunk policy association. Retained all measured numerical tables below and the comparison graph in the executed notebook. Recorded vocabulary gaps for keyword failures with semantic successes and likely causes for each semantic failure, identifying both the method and evaluated rank.
+Recorded every expected policy, top-one result, top-three decision and fixed-chunk policy association. Recorded vocabulary gaps for keyword failures with semantic successes and likely causes for each semantic failure, identifying both the method and evaluated rank.
 
 Exported the measured comparison explicitly to `data/processed/policy_retrieval_evaluation.json` for later review, without changing the canonical section store.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D4 -->
 
@@ -380,10 +225,10 @@ Evaluated the exact twelve labelled questions with the same cached encoder revis
 | 12     | semantic_fixed   | 1    | vocabulary gap                | nobody solved / three days versus unresolved for 48 hours / escalation                                                              |
 | 12     | semantic_fixed   | 3    | vocabulary gap                | nobody solved / three days versus unresolved for 48 hours / escalation                                                              |
 
-Retained the full per-question decisions and the comparison graph in this notebook. The failure explanations are qualitative interpretations of vocabulary and chunk boundaries, not causal measurements.
+The failure explanations are qualitative interpretations of vocabulary and chunk boundaries, not causal measurements.
 <!-- END D4 -->
 
-### Interpretation of the measured comparison
+### Interpretation
 
 Compared ranking quality on the same twelve labelled questions. Hit@1 credits
 the first result; hit@3 credits any of the first three. Both semantic methods
@@ -421,69 +266,21 @@ estimate of performance on arbitrary future messages. Kept the mandated section
 store for grounded answers; this comparison does not change the primary
 retrieval algorithm, introduce reranking or claim that retrieval is error-free.
 
-### Completion review
-
-**Gate: PASS — D4.**
-
-| Criterion ID | Requirement                                                               | Verified evidence                                                                                                  | Status | Action needed |
-| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
-| D4.1         | All twelve exact questions and policy labels from Appendix A              | Extracted question/label pairs match the code, export, notebook and pasted rows                                    | PASS   | None          |
-| D4.2         | Both semantic chunkers plus a documented keyword baseline                 | Same cached revision; unique lowercase non-stopword token overlap; stable ascending-ID ties                        | PASS   | None          |
-| D4.3         | Correct hit@1/hit@3 counts and percentages, including fixed overlap       | Independently reproduced 10/11 semantic section hits, 10/11 semantic fixed hits and 5/8 keyword hits out of 12     | PASS   | None          |
-| D4.4         | Complete per-question top-one results and measured graph                  | Twelve rows with all three methods, policy associations and top-three decisions; saved graph inspected             | PASS   | None          |
-| D4.5         | Explain every keyword failure/semantic success and every semantic failure | All 18 vocabulary-gap method/rank records and 6 semantic-failure method/rank records accounted for                 | PASS   | None          |
-| D4.6         | Focused verification and saved evidence                                   | Four executed action cells, no saved errors; 33 D1–D4 tests passed; measured JSON export matches the pasted tables | PASS   | None          |
-
-Ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py`:
-**33 passed in 3.07 s**, including two D4 tests covering keyword token counts,
-tie-breaking, exact question forwarding, full evaluation arithmetic and fixed
-chunk overlap decisions with non-trained vector stand-ins.
-
-Ran the read-only offline evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d4_completion.py
-```
-
-The temporary audit aid is ignored. Reusable evaluation remains in
-`src/rag_evaluation.py`, the executed D4 notebook and its focused tests.
-Matched all three pasted tables to both saved notebook output and the JSON
-export. Checked exact queries against Appendix A, then independently recomputed
-rankings with sklearn cosine, keyword counts with explicit token sets, and hit
-credit from source intervals. Checked the completeness of every required
-vocabulary-gap and failure explanation. The graph agrees with the numerical table.
-
-Offline CPU inference reproduced every top-one and top-three ID, policy
-association, hit decision and summary count. The maximum saved-versus-offline
-top-one score difference was **1.9357425279364904e-07**, below 1e-6.
-Preserved the original measured values and export; recorded the small
-cross-environment floating-point difference separately. The export's byte
-SHA-256 is `2617ac37fea684511627ad001b8126ee22327b0791cc033751f00d4c9f0fecb3` for the local Windows CRLF export. The LF-normalized Git copy has SHA-256 `f027c715f98320cc5e1d5964e2201e29deb7f77672fd26b04e9844e29871a774`; only line endings differ, with identical parsed measurements.
-
-Guarded fitting, backward passes, optimizer steps and network connections during
-verification. Preserved all data/model/generator hashes and the D4 notebook's
-original bytes, execution counts, outputs and metadata. No training, download,
-notebook action-cell execution, source edit or canonical artifact replacement
-occurred during the audit.
-
-**D4 commit:** `bf9463c`. D5 completion evidence is recorded below.
-
 ## D5 — Grounded prompt and deterministic mock
 
-### Preparation and method
+### Method
 
-Prepared `build_prompt`, `mock_llm` and the public answer entrypoint in
+Implemented `build_prompt`, `mock_llm` and the public answer entrypoint in
 [`src/llm.py`](../src/llm.py), with the static template in
 [`prompts/system_prompt.md`](../prompts/system_prompt.md).
 
 Verified the five labelled sections: Goal, Context, Constraint, Format and Example. Retained grounded and refusal examples, JSON-escaped source-tagged context and the under-80-word answer contract. Checked repeatability, first-chunk-only extraction, exact insufficient-context refusal and `[MEMORY]` support. Example citations and history alone do not become evidence.
 
-Recorded actual demonstration answers and all twelve policy word counts below. Preserved complete policy bodies and retained the word-count graph in the executed notebook. The public `answer(query)` route requires D6's measured threshold; D5 supplies context directly without inventing a cutoff.
+Recorded actual demonstration answers and all twelve policy word counts below. The public `answer(query)` route applies the saved refusal threshold.
 
 Required refusal: `No policy found for this question.`
 
-### Notebook results
+### Results
 
 <!-- BEGIN D5 -->
 
@@ -517,7 +314,7 @@ The deterministic mock parses only the framed Context and its explicit sufficien
 Verified repeated outputs. The public answer function retrieves context and applies one saved score threshold; it requires D6 calibration rather than silently choosing an unmeasured default. This mock extracts grounded text; it does not perform open-ended reasoning or guarantee that retrieval selected the applicable policy.
 <!-- END D5 -->
 
-### Interpretation of the demonstrations
+### Interpretation
 
 Built a structured prompt containing the question, explicitly tagged context,
 constraints, output format and two examples. The mock is a deterministic Python
@@ -543,84 +340,18 @@ remains D6 work. A correctly copied citation identifies the supplied source;
 it does not establish that retrieval chose the applicable policy. D4's observed
 ranking failures therefore remain relevant to the later answer evaluation.
 
-### Completion review
-
-**Gate: PASS — D5 prompt/mock contract and answer-entrypoint preparation.**
-At D5 review, end-to-end score-based sufficiency and refusal evaluation were reserved for D6; those results are now recorded below.
-
-| Criterion ID | Requirement                                                | Verified evidence                                                                                                           | Status | Action needed         |
-| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------- |
-| D5.1         | Persist five prompt sections and two worked examples       | Goal, Context, Constraint, Format, Example; grounded and refusal examples in the static template                            | PASS   | None                  |
-| D5.2         | Source-tagged, unambiguous context framing                 | JSON-escaped queries/history/chunks; P01–P12 and MEMORY validation; forged headings remain data                             | PASS   | None                  |
-| D5.3         | Deterministic first-chunk-only mock and exact refusal      | All five saved demonstrations reproduced; later chunks, history-only input and examples cannot replace first-chunk evidence | PASS   | None                  |
-| D5.4         | Answers under 80 words without losing canonical conditions | All twelve complete policy bodies reproduced with citations; minimum 27 words, maximum 50; graph inspected                  | PASS   | None                  |
-| D5.5         | Prepare the answer route without an invented score cutoff  | Explicit missing-D6-calibration error; saved threshold binds to the complete store fingerprint; no D6 import dependency     | PASS   | Completed in D6 below |
-| D5.6         | Saved notebook evidence and focused verification           | Four executed action cells, no saved errors; pasted tables match; 45 D1–D5 tests and 3 stand-in compatibility tests passed  | PASS   | None                  |
-
-Ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py tests/test_policy_prompt.py`:
-**45 passed in 4.42 s**, including twelve D5 checks after the standalone-loader
-regression was added. Also ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_refusal.py`:
-**3 passed in 3.60 s**, using stand-ins to check compatibility only. That run
-does not constitute a D6 calibration experiment or completion review.
-
-Ran the direct, read-only evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d5_completion.py
-```
-
-The temporary audit aid is ignored. Reusable verification remains in
-`tests/test_policy_prompt.py`, the executed D5 notebook and the public functions.
-Matched every demonstration answer, word count and policy-length row to the
-pasted report and saved notebook output. Verified all five prompt sections,
-two worked examples, repeated outputs, policy/memory citations, exact refusals,
-first-chunk isolation and original complete policy bodies. Inspected the saved
-word-count graph.
-
-An isolated export of the staged files, containing neither `src/rag_refusal.py`
-nor a threshold artifact, also passed **45 tests in 3.15 s**. This verifies
-that the D5 commit works independently of the locally prepared D6 files.
-
-### Standalone dependency correction
-
-During review, found that the threshold loader imported the complete-store
-checksum helper from the future D6 module. Moved that unchanged helper to
-`src/rag.py`, then reused it from `src/llm.py` and the locally prepared D6 code.
-The public helper remains importable from the D6 module through its shared
-import; the hashing algorithm and stored vectors are unchanged. The complete
-store fingerprint reproduced as `c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e20e8da57ea15329aa`.
-
-Added a focused regression with the D6 import explicitly blocked. Checked both
-the loader and public answer entrypoint's clear missing-calibration error,
-temporary fixture loading, and stale-fingerprint rejection. The temporary
-fixture cutoff is test data, not an experimental MIN_SCORE. No actual
-calibration or canonical threshold artifact was created during D5 verification;
-the D6 completion and export are recorded below.
-
-During the evidence audit, blocked embedding, retrieval and network calls and
-the D6 module import. All direct prompt/mock checks still passed. Preserved
-every data/model/generator hash, static prompt bytes and the D5 notebook's
-original bytes, execution counts, outputs and metadata. No fitting, training,
-download, notebook action-cell execution or canonical artifact replacement
-occurred during verification. The helper correction did not change any saved
-demonstration answer.
-
-**D5 commit:** `5dc41cd`. D6 completion evidence is recorded below.
-
 ## D6 — Threshold selection and hallucination check
 
-### Preparation and method
+### Method
 
-Prepared calibration and answer evaluation in
+Implemented calibration and answer evaluation in
 [`src/rag_refusal.py`](../src/rag_refusal.py). Measured the exact twelve in-scope and three unrelated questions from the brief, then applied one top-one cosine threshold uniformly without query-specific exceptions or ranking changes.
 
 Recorded all fifteen questions, expected policies or refusal, top-one IDs, scores and actual answers below. Selected MIN_SCORE from the measured supplied unrelated-query scores. This evaluation-set selection does not establish generalization to unseen questions.
 
-Exported the threshold explicitly to `data/processed/policy_store/refusal_threshold.json`, bound it to the complete section-store fingerprint, and verified all fifteen public `answer(query)` outputs. Retained the full score table and threshold graph in the executed notebook.
+Exported the threshold explicitly to `data/processed/policy_store/refusal_threshold.json`, bound it to the complete section-store fingerprint, and verified all fifteen public `answer(query)` outputs.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D6 -->
 
@@ -654,7 +385,7 @@ Selected MIN_SCORE = 0.13807457257385106, the next representable float64 above t
 Obtained 10/12 correct policy citations and 3/3 exact unrelated refusals. Observed 0 in-scope false refusals and 2 non-refused wrong-policy answers. Saved the threshold with an exact section-store checksum and verified all fifteen public answer outputs. The threshold was selected on the supplied evaluation set, so these refusals do not establish performance on unseen unrelated questions. A similarity cutoff cannot guarantee applicability; the deterministic mock can still copy a wrongly retrieved policy with a truthful but inappropriate citation.
 <!-- END D6 -->
 
-### Interpretation of the measured threshold and outcomes
+### Interpretation
 
 Retrieval produces a closest policy even for unrelated text. Used its top-one
 cosine as an evidence-strength signal: scores at or above MIN_SCORE mark the
@@ -692,73 +423,15 @@ A citation still identifies a real source even when that source is inapplicable
 to the question. Retained both wrong-policy answers and the original cutoff;
 no query-specific exception or favourable re-selection was introduced.
 
-### Completion review
-
-**Gate: PASS — D6 required evaluation contract.** The two wrong-policy answers
-remain disclosed limitations, not successful in-scope answers.
-
-| Criterion ID | Requirement                                                 | Verified evidence                                                                                                                    | Status | Action needed |
-| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
-| D6.1         | Exact twelve in-scope and three unrelated questions         | Code, saved calibration, notebook and pasted table match all fifteen Appendix A queries and labels                                   | PASS   | None          |
-| D6.2         | Single evidence-selected threshold applied uniformly        | MIN_SCORE 0.13807457257385106; next float64 above maximum supplied unrelated score; unchanged cutoff on all fifteen public answers   | PASS   | None          |
-| D6.3         | Report every top-one score and all outcome counts           | 10 correct policy citations, 3 exact unrelated refusals, 0 in-scope false refusals, 2 wrong-policy answers                           | PASS   | None          |
-| D6.4         | Verify the canonical answer route and deterministic outputs | All fifteen public outputs reproduce the saved answers with the original threshold; repeated calls agree; all answers under 80 words | PASS   | None          |
-| D6.5         | Persist and bind calibration to the actual section store    | Exact JSON round trip; shared store fingerprint matched; overwrite and stale-store guards checked                                    | PASS   | None          |
-| D6.6         | Complete notebook evidence and non-training checks          | Four executed action cells, no saved errors; graph inspected; 48 D1–D6 tests passed                                                  | PASS   | None          |
-
-Ran
-`docker compose run --rm care python -m pytest -q tests/test_policy_chunks.py tests/test_policy_vectors.py tests/test_policy_store.py tests/test_policy_retrieval_evaluation.py tests/test_policy_prompt.py tests/test_policy_refusal.py`:
-**48 passed in 3.33 s**. The three D6 checks cover boundary-score overlap and
-honest false-refusal counting, calibration export/reload and public answers with
-stand-ins, stale-store rejection, overwrite protection and missing-calibration
-errors without fitting real models.
-
-An isolated export of the staged D1–D6 files also passed **48 tests in
-3.07 s**, without the remaining D7 notebook or report-format tests.
-
-Ran the read-only offline evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_d6_completion.py
-```
-
-The temporary audit aid is ignored. Reusable verification remains in
-`src/rag_refusal.py`, the executed D6 notebook and its focused tests. Matched
-both pasted tables to the saved notebook output, checked all fifteen exact
-queries against Appendix A, verified every sufficiency/refusal/citation flag,
-recomputed the outcome counts, and verified the one-float threshold arithmetic.
-Inspected the score-and-threshold graph.
-
-Applied the original saved **0.13807457257385106** cutoff during offline public
-answer verification. Every one of the fifteen saved answers reproduced, and
-repeated public calls agreed. The maximum saved-versus-offline score difference
-was **8.8348753812805825e-08**, below 1e-6. Independently regenerating
-calibration in Docker produced **0.13807448878219164** because of small
-cross-environment floating-point differences. Recorded that check separately;
-the original saved cutoff and measured notebook/report values were not replaced.
-
-Verified the calibration's complete-store fingerprint
-`c56fee1d126fa7f03f542488cbfcaca7249d72143c1e66e20e8da57ea15329aa`. Its exported file SHA-256 is
-`2c7d0662e01140346efedc74e28d8cd1109458f1dc74d3cd2aec9d3e94604a19`. A temporary export/reload reproduced the
-calibration exactly and rejected a second write to the same output path.
-
-Guarded fitting, backward passes, optimizer steps and network connections during
-verification. Preserved all data/model/generator hashes, the original threshold
-artifact and the D6 notebook's bytes, execution counts, outputs and metadata.
-No training, download, notebook action-cell execution or canonical artifact
-replacement occurred during verification.
-
-**D6 commit:** `28a399d`. D7 completion and the full Part D gate are recorded below.
-
 ## D7 — RAG versus fine-tuning
 
-### Preparation and method
+### Method
 
 Recorded an eight-line explanation of retrieval versus retraining: frequently changing handbook thresholds, editable local knowledge, store rebuilding and threshold recalibration, and citation traceability. Identified the trained Part C ticket classifier as the better fit for six fixed routing categories because it learns decision boundaries from labelled examples.
 
 Reviewed the saved D4 comparison and D6 calibration against the current store. Preserved the distinction between source-grounded text and an applicable answer, including the two observed wrong-policy responses.
 
-### Notebook results
+### Results
 
 <!-- BEGIN D7 -->
 
@@ -771,132 +444,3 @@ Retrieval still needs evaluation because vocabulary gaps and fixed boundaries ca
 Preferred the trained Part C classifier for mapping varied ticket wording to the six fixed routing categories.
 That classifier learns a decision boundary from labelled examples; retrieval is better suited to supplying current policy facts with citations.
 <!-- END D7 -->
-
-### Completion review
-
-**Gate: PASS — D7.**
-
-| Criterion ID | Requirement                                                              | Verified evidence                                                                                                                                            | Status | Action needed |
-| ------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
-| D7.1         | Six to ten authored lines explaining retrieval for changing policies     | Eight pasted lines exactly match the saved final-cell output; 30/60-minute changes, local editing, rebuilding and citations are covered                      | PASS   | None          |
-| D7.2         | Identify a project task better suited to a trained model and explain why | Part C ticket classification maps varied wording to six fixed categories using labelled examples                                                             | PASS   | None          |
-| D7.3         | Review saved retrieval/refusal evidence against the current store        | D4 source checksum/revision and D6 full-store fingerprint agree; saved counts remain 10 citations, 3 correct refusals, 0 false refusals and 2 wrong policies | PASS   | None          |
-| D7.4         | Preserve actual notebook execution and verify the complete report format | Three executed action cells, no saved errors; all fourteen report-printer regression checks pass within the full suite                                       | PASS   | None          |
-
-Matched the eight-line report block verbatim with the saved D7 output and checked
-the first action cell's recorded review counts against the current artifacts.
-No new training experiment or model comparison was performed in D7. The
-discussion explains the design choice; its first cell performs inference-only
-consistency checks on the existing saved results.
-
-Included `tests/test_policy_report_output.py` with this final integration review.
-Its fourteen checks exercise all seven isolated report printers, validate
-whole-block pasting into the document, preserve policy headings inside fenced
-examples and reject extra final-cell printing. They do not execute notebooks.
-
-The D7 notebook's bytes, execution counts, outputs and metadata remain unchanged.
-Full-suite results, the complete acceptance audit and remaining limitations are
-recorded in the Part D gate below.
-
-## Part D completion gate
-
-**Gate: PASS — Part D. D1–D7 and all five original acceptance criteria passed review.**
-This gate verifies the assignment contracts and complete disclosure of measured
-errors; it does not imply that every in-scope answer is correct.
-
-| Criterion ID  | Required evidence                                                                                                               | Observed evidence                                                                                                                                                                          | Status | Action needed |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- |
-| D.1 / D-AC.1  | Both chunkers, exactly twelve policy IDs, measured fixed count and three real boundary examples                                 | P01–P12; 15 fixed chunks covering all 2,976 characters; final chunk 176 characters; F002/F003/F004 source cuts reproduced                                                                  | PASS   | None          |
-| D.2 / D-AC.2  | Both embedding matrices have 384 columns; manual cosine matches sklearn on at least 20 real pairs within 1e-6                   | 12 × 384 and 15 × 384; 24 distinct pairs; recorded maximum 3.8857805861880479e-16; final offline maximum 4.4408920985006262e-16                                                            | PASS   | None          |
-| D.3 / D-AC.3a | Plain-file ID/text/vector store and descending exhaustive top-k retrieval                                                       | Twelve original policy entries with vectors and provenance; exact JSON round trip; scores, ties and validation contracts independently checked                                             | PASS   | None          |
-| D.4 / D-AC.3b | All twelve labelled questions, both semantic chunkers, keyword baseline, correct hit counts and failure analysis                | Semantic sections 10/12 hit@1 and 11/12 hit@3; semantic fixed 10/12 and 11/12; keywords 5/12 and 8/12; all top-one/top-three records and required explanations verified                    | PASS   | None          |
-| D.5 / D-AC.4  | Five prompt sections, two examples, source tags, deterministic first-context-only mock and no network service                   | Five sections and two worked examples verified; exact refusal; MEMORY supported; all twelve complete policy answers 27–50 words; direct mock checks passed with retrieval/encoding blocked | PASS   | None          |
-| D.6 / D-AC.5  | One evidence-selected cutoff on all fifteen queries; all three exact unrelated refusals and honest in-scope false-refusal count | Original MIN_SCORE 0.13807457257385106; 10/12 correct citations, 3/3 exact unrelated refusals, 0 in-scope false refusals and 2 wrong-policy answers; all public answers reproduced         | PASS   | None          |
-| D.7           | Six to ten lines explaining RAG tradeoffs and one task better suited to a trained model                                         | Eight saved/pasted lines; editable policy facts and citations contrasted with the trained Part C six-class router                                                                          | PASS   | None          |
-| D-EVIDENCE    | Complete measured report, actual notebook evidence and appropriate checks                                                       | Seven executed notebooks, no saved errors, reviewed numerical tables/graphs, preserved artifacts and full Docker suite: 376 passed                                                         | PASS   | None          |
-
-### Executed phase verification
-
-Ran the complete existing suite in the approved Docker service:
-
-```powershell
-docker compose run --rm care python -m pytest -q
-```
-
-**376 passed in 16.76 s**, including all Part A–D tests and the fourteen report
-presentation checks. Training/fitting paths use guards or stand-ins in the
-existing tests. No real model/scaler fitting, CV, search/refit or neural training
-was run.
-
-Also ran the complete suite against an isolated export of exactly the staged
-repository: **376 passed in 16.84 s**. The export contains the reviewed
-tracked/staged files and excludes ignored audit/cache helpers. Its result
-confirms that the final commit does not depend on untracked preparation.
-
-Ran the final read-only evidence audit:
-
-```powershell
-docker compose run --rm -e PYTHONPATH=/app -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 care python .cache/audit_part_d_gate.py
-```
-
-The audit command documents the actual verification run. Its local helper and
-sub-part audit aids remain ignored under `.cache/`; committed reusable functions,
-tests and executed notebooks provide the reproduction route. Initial audit-only
-checks needed Windows/Linux manifest-path normalization and Markdown divider
-normalization after report formatting. Corrected those local comparison details
-and reran successfully; all numeric, data-row, ranking and hash checks remained
-in place. No implementation or measured result was changed to pass the audit.
-
-Rechecked chunk text and offsets, real cached embeddings, 24-pair cosine
-arithmetic, actual store persistence, all prescribed retrieval rankings and hit
-counts, prompt/memory/refusal contracts and all fifteen public answers. Compared
-the D4 and D6 results with saved notebook output and exported artifacts, and
-matched D7's discussion and review counts. Verified callable public interfaces
-through `src/rag.py` and `src/llm.py`.
-
-Used only the existing cached CPU MiniLM revision
-`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Guarded fitting, backward passes,
-optimizer steps and network connections in the inference audit. Preserved all
-raw/processed data, models, generator and seven Part D notebook hashes from
-before the full suite through the final audit. No notebook action cells,
-downloads or canonical artifact replacements were performed during verification.
-Previously recorded sub-part graph reviews and the unchanged saved figures are
-retained; D7 adds a conceptual discussion, not a new model-comparison graph.
-
-### Verified deliverables and commit scope
-
-| Sub-part        | Main implementation/evidence                                                  | Commit                                                    |
-| --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| D1              | Policy chunkers, executed notebook and source-boundary evidence               | `21ab42a`                                                 |
-| D2              | Shared offline embeddings, manual cosine and 24-pair evidence                 | `0c9dfaa`                                                 |
-| D3              | Plain JSON section store and exhaustive top-k retrieval                       | `3f9c6ca`                                                 |
-| D4              | Three-method comparison, measured export and failure analysis                 | `bf9463c`                                                 |
-| D5              | Static prompt, deterministic mock and standalone threshold-loader preparation | `5dc41cd`                                                 |
-| D6              | Saved cutoff, fifteen-question evaluation and public answer verification      | `28a399d`                                                 |
-| D7 / phase gate | Executed tradeoff notebook, report-printer regressions and completed report   | Recorded by the completion commit containing this section |
-
-The final completion commit contains only `docs/rag_report.md`,
-`notebooks/23_d7_rag_tradeoffs_and_review.ipynb` and
-`tests/test_policy_report_output.py`. Cache files, audit scripts and downloaded
-embedding weights are excluded. No push or publication was performed.
-
-### Remaining limitations and next scope
-
-The twelve supplied policy questions and three unrelated questions are a small
-benchmark. Threshold selection used those same unrelated examples; the measured
-3/3 refusal result is not unseen-query generalization evidence. The one-float
-cutoff margin is narrow and requires revalidation after environment or policy
-changes. Small native/Docker floating-point differences were measured separately
-and did not change the checked rankings or saved-threshold answers.
-
-Two in-scope questions still receive inapplicable policies: late delivery maps
-to food-quality P04 instead of P01, and escalation maps to missing-items P03
-instead of P12. The mock faithfully copies supplied source text, so a real
-citation does not by itself establish applicability. Fixed-chunk overlap credit
-also does not guarantee that a chunk preserves every policy condition. No
-query-specific ranking fix, unseen-data claim or live care/refund action is
-introduced by passing this gate.
-
-**Part E has not started.** The next planned sub-part is E1's four local tools,
-subject to separate authorization. This review adds no agent, memory engine,
-API serving, new dependency or deployment work.

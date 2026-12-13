@@ -1,4 +1,4 @@
-"""Regression checks for copy-ready notebook reports, without running notebooks."""
+"""Regression checks for report formatting and verbatim policy examples."""
 
 import ast
 from contextlib import redirect_stdout
@@ -54,12 +54,16 @@ def test_report_output_fits_document_slot_and_preserves_quoted_policy(notebook_p
     start = report.index(begin)
     finish = report.index(end, start) + len(end)
     section_start = report.rindex(f"## {part} —", 0, start)
-    assert "### Notebook results" in report[section_start:start]
+    assert "### Results" in report[section_start:start]
     pasted = report[:start] + output.rstrip() + report[finish:]
     assert pasted.count(begin) == pasted.count(end) == 1
     assert pasted[:start] == report[:start]
     assert pasted.endswith(report[finish:])
-    assert "### Completion review" in pasted[pasted.index(end, start) :]
+    remaining = pasted[pasted.index(end, start) :]
+    if part != "D7":
+        assert f"## D{int(part[1:]) + 1} —" in remaining
+    else:
+        assert remaining.strip().endswith(end)
 
 
 @pytest.mark.parametrize("notebook_path", NOTEBOOKS, ids=lambda path: path.stem)
