@@ -23,13 +23,13 @@ Docker serving uses Uvicorn on `0.0.0.0:8000` inside the container with one work
 
 ### Results
 
-Verified the non-training Docker suite with `docker compose run --rm --no-deps care python -m pytest -q`: **482 passed in 18.18 s**, including 31 Part F tests. API tests used an in-process client; evaluation-helper tests used transport/scoring stand-ins. These checks do not constitute live HTTP or benchmark evidence. One upstream test-client deprecation warning was emitted; dependencies were preserved.
+Verified the non-training Docker suite with `docker compose run --rm --no-deps care python -m pytest -q`: **482 passed in 18.43 s**, including 31 Part F tests. API tests used an in-process client; evaluation-helper tests used transport/scoring stand-ins. These checks do not constitute live HTTP or benchmark evidence. One upstream test-client deprecation warning was emitted; dependencies were preserved.
 
 <!-- BEGIN F1 -->
 
 #### Runtime environment
 
-Started the server with `docker compose up care` and accessed `http://127.0.0.1:8000`. Both recorded HTTP runs used the same environment.
+Started the server with `docker compose up care` and accessed `http://127.0.0.1:8000`. The recorded HTTP runs used the same environment.
 
 | Component    | Docker server                                                 | Native client                                                                           |
 | ------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ Response JSON:
 
 Sent loopback requests with `src.api_evaluation.live_requests` and `httpx`, with proxies and redirects disabled. Covered health, two valid and one invalid payload per POST route, and malformed/unknown order cases. The order query and compensation follow-up shared a fresh session ID; refusal cases used separate IDs.
 
-Measured client round-trip milliseconds with `perf_counter`, including serialization, transport and inference. First-route calls may include lazy loading; prior server activity can already warm dependencies. Neither HTTP run was a controlled cold-start or production latency benchmark.
+Measured client round-trip milliseconds with `perf_counter`, including serialization, transport and inference. First-route calls may include lazy loading; prior server activity can already warm dependencies. These runs were not controlled cold-start or production latency benchmarks.
 
 Reproduce the capture against the running Docker server with:
 
@@ -107,19 +107,38 @@ For native serving, use the pinned interpreter and actual native startup command
 
 #### Execution review
 
-Health and both risk predictions succeeded; each POST endpoint rejected its invalid payload with HTTP 422. Six valid or semantically invalid requests returned HTTP 503, leaving ticket routing, compensation memory and order-refusal tool behaviour unverified. **F2 remains incomplete.**
+Recorded nine HTTP 200 responses and three expected HTTP 422 rejections across twelve calls. Both risk predictions used threshold 0.2; triage returned `late_delivery` and `payment_failure`. Their class probabilities are model outputs, not calibrated certainty.
 
-A direct non-HTTP classifier call identified `FileNotFoundError`: Docker's `/cache/huggingface/hub` lacked MiniLM revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Copied fifteen existing files from the native ignored cache, verified their SHA-256 hashes and confirmed offline loading with 384 dimensions. No download, fitting or model-artifact replacement occurred. Successful HTTP behaviour still requires a new F2 run; the failed run is retained below.
+The same-session follow-up recovered `ORD000266` and called order lookup, compensation and risk prediction in that order. Both answers cited P01 and reported a 104-minute delay with INR 100 synthetic credit eligibility. The malformed ID invoked no tools; the unknown ID invoked only `get_order_details`. All 24 recorded checks passed.
+
+#### Earlier cache failure
+
+The first run at `2026-12-13T15:56:46.018853+00:00` returned six HTTP 503 errors because Docker lacked MiniLM revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. Copied fifteen existing native-cache files, verified their SHA-256 hashes and confirmed offline loading with 384 dimensions. The successful rerun verified recovery without downloading or fitting models. Retained the first run's statuses and measured timings below; its complete original request/response bodies remain in commit `b2c6969`.
+
+| Request | Endpoint             | HTTP status | Elapsed ms  |
+| ------- | -------------------- | ----------- | ----------- |
+| 1       | GET `/health`        | 200         | 53.618100   |
+| 2       | POST `/predict-risk` | 200         | 227.343700  |
+| 3       | POST `/predict-risk` | 200         | 27.728300   |
+| 4       | POST `/predict-risk` | 422         | 6.639400    |
+| 5       | POST `/triage`       | 503         | 4237.643400 |
+| 6       | POST `/triage`       | 503         | 10.664200   |
+| 7       | POST `/triage`       | 422         | 3.255700    |
+| 8       | POST `/ask`          | 503         | 11.489200   |
+| 9       | POST `/ask`          | 503         | 9.520100    |
+| 10      | POST `/ask`          | 422         | 2.612100    |
+| 11      | POST `/ask`          | 503         | 10.967100   |
+| 12      | POST `/ask`          | 503         | 9.221100    |
 
 <!-- BEGIN F2 -->
 
 #### Capture context
 
-Captured F2 at `2026-12-13T15:56:46.018853+00:00` using the F1 runtime environment. The first POST calls to each route were requests 2, 5 and 8; the other POST calls followed earlier requests to their route.
+Captured the successful F2 rerun at `2026-12-13T16:21:49.024895+00:00` using the F1 runtime environment. The first POST calls to each route were requests 2, 5 and 8; the other POST calls followed earlier requests to their route.
 
 #### Request 1 — GET /health
 
-HTTP 200; elapsed 53.618100 ms (perf_counter, client round trip).
+HTTP 200; elapsed 64.980900 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -138,7 +157,7 @@ Response JSON:
 
 #### Request 2 — POST /predict-risk
 
-HTTP 200; elapsed 227.343700 ms (perf_counter, client round trip).
+HTTP 200; elapsed 207.590800 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -180,7 +199,7 @@ Response JSON:
 
 #### Request 3 — POST /predict-risk
 
-HTTP 200; elapsed 27.728300 ms (perf_counter, client round trip).
+HTTP 200; elapsed 27.619500 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -222,7 +241,7 @@ Response JSON:
 
 #### Request 4 — POST /predict-risk
 
-HTTP 422; elapsed 6.639400 ms (perf_counter, client round trip).
+HTTP 422; elapsed 5.113900 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -270,7 +289,7 @@ Response JSON:
 
 #### Request 5 — POST /triage
 
-HTTP 503; elapsed 4237.643400 ms (perf_counter, client round trip).
+HTTP 200; elapsed 871.438100 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -284,13 +303,14 @@ Response JSON:
 
 ```json
 {
-  "detail": "Ticket inference artifacts are unavailable or incompatible."
+  "category": "late_delivery",
+  "confidence": 0.9999876022338867
 }
 ```
 
 #### Request 6 — POST /triage
 
-HTTP 503; elapsed 10.664200 ms (perf_counter, client round trip).
+HTTP 200; elapsed 30.050100 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -304,13 +324,14 @@ Response JSON:
 
 ```json
 {
-  "detail": "Ticket inference artifacts are unavailable or incompatible."
+  "category": "payment_failure",
+  "confidence": 0.9998705387115479
 }
 ```
 
 #### Request 7 — POST /triage
 
-HTTP 422; elapsed 3.255700 ms (perf_counter, client round trip).
+HTTP 422; elapsed 4.345600 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -339,14 +360,14 @@ Response JSON:
 
 #### Request 8 — POST /ask
 
-HTTP 503; elapsed 11.489200 ms (perf_counter, client round trip).
+HTTP 200; elapsed 123.103400 ms (perf_counter, client round trip).
 
 Request JSON:
 
 ```json
 {
   "message": "My order ORD000266 was very late.",
-  "session_id": "part-f-ab4cbf06d484493b93c919666a97bb41"
+  "session_id": "part-f-7101ff92a05c40098b5dfdeeab384919"
 }
 ```
 
@@ -354,20 +375,81 @@ Response JSON:
 
 ```json
 {
-  "detail": "Care inference artifacts are unavailable or incompatible."
+  "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+  "trace": [
+    {
+      "thought": "Validate order existence before other actions.",
+      "action": "get_order_details",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "city": "Bengaluru",
+        "payment_mode": "UPI",
+        "promised_eta_min": 30,
+        "actual_delivery_min": 134,
+        "order_value_inr": 406,
+        "membership_level": "Gold",
+        "delay_min": 104
+      }
+    },
+    {
+      "thought": "Apply P01 regardless of ticket category.",
+      "action": "check_delay_compensation",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "delay_min": 104,
+        "compensation_inr": 100,
+        "policy_id": "P01"
+      }
+    },
+    {
+      "thought": "Provide proactive risk review separately from compensation.",
+      "action": "predict_refund_risk",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "risk_probability": 0.6597716212272644,
+        "threshold": 0.2,
+        "flag": true
+      }
+    }
+  ],
+  "memory": {
+    "history": [],
+    "history_words": 0,
+    "older_messages_omitted": false,
+    "history_measurement": "prior-turn view passed to prompt",
+    "recalled": [],
+    "prompt_used": true
+  },
+  "perception": {
+    "raw_text": "My order ORD000266 was very late.",
+    "order_candidates": [
+      "ORD000266"
+    ],
+    "category": "late_delivery",
+    "confidence": 0.9988226294517517
+  }
 }
 ```
 
 #### Request 9 — POST /ask
 
-HTTP 503; elapsed 9.520100 ms (perf_counter, client round trip).
+HTTP 200; elapsed 85.664800 ms (perf_counter, client round trip).
 
 Request JSON:
 
 ```json
 {
   "message": "Will I get any compensation for it?",
-  "session_id": "part-f-ab4cbf06d484493b93c919666a97bb41"
+  "session_id": "part-f-7101ff92a05c40098b5dfdeeab384919"
 }
 ```
 
@@ -375,13 +457,87 @@ Response JSON:
 
 ```json
 {
-  "detail": "Care inference artifacts are unavailable or incompatible."
+  "answer": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]",
+  "trace": [
+    {
+      "thought": "Validate order existence before other actions.",
+      "action": "get_order_details",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "city": "Bengaluru",
+        "payment_mode": "UPI",
+        "promised_eta_min": 30,
+        "actual_delivery_min": 134,
+        "order_value_inr": 406,
+        "membership_level": "Gold",
+        "delay_min": 104
+      }
+    },
+    {
+      "thought": "Apply P01 regardless of ticket category.",
+      "action": "check_delay_compensation",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "delay_min": 104,
+        "compensation_inr": 100,
+        "policy_id": "P01"
+      }
+    },
+    {
+      "thought": "Provide proactive risk review separately from compensation.",
+      "action": "predict_refund_risk",
+      "action_input": {
+        "order_id": "ORD000266"
+      },
+      "observation": {
+        "order_id": "ORD000266",
+        "risk_probability": 0.6597716212272644,
+        "threshold": 0.2,
+        "flag": true
+      }
+    }
+  ],
+  "memory": {
+    "history": [
+      {
+        "role": "user",
+        "text": "My order ORD000266 was very late."
+      },
+      {
+        "role": "AI",
+        "text": "Order ORD000266 had a delay of 104 minutes. Calculated synthetic wallet credit eligibility: INR 100. This calculation does not issue a payment. When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01]"
+      }
+    ],
+    "history_words": 78,
+    "older_messages_omitted": false,
+    "history_measurement": "prior-turn view passed to prompt",
+    "recalled": [
+      {
+        "turn": 1,
+        "text": "My order ORD000266 was very late.",
+        "score": 0.11316131744326022
+      }
+    ],
+    "prompt_used": true
+  },
+  "perception": {
+    "raw_text": "Will I get any compensation for it?",
+    "order_candidates": [],
+    "category": "refund_status",
+    "confidence": 0.9064350128173828
+  }
 }
 ```
 
 #### Request 10 — POST /ask
 
-HTTP 422; elapsed 2.612100 ms (perf_counter, client round trip).
+HTTP 422; elapsed 3.199400 ms (perf_counter, client round trip).
 
 Request JSON:
 
@@ -410,14 +566,14 @@ Response JSON:
 
 #### Request 11 — POST /ask
 
-HTTP 503; elapsed 10.967100 ms (perf_counter, client round trip).
+HTTP 200; elapsed 16.027100 ms (perf_counter, client round trip).
 
 Request JSON:
 
 ```json
 {
   "message": "Where is ORD00026?",
-  "session_id": "part-f-ab4cbf06d484493b93c919666a97bb41-malformed"
+  "session_id": "part-f-7101ff92a05c40098b5dfdeeab384919-malformed"
 }
 ```
 
@@ -425,20 +581,37 @@ Response JSON:
 
 ```json
 {
-  "detail": "Care inference artifacts are unavailable or incompatible."
+  "answer": "Please provide a nonempty message and an order ID in the format ORD followed by six digits.",
+  "trace": [],
+  "memory": {
+    "history": [],
+    "history_words": 0,
+    "older_messages_omitted": false,
+    "history_measurement": "available view; no prompt used",
+    "recalled": [],
+    "prompt_used": false
+  },
+  "perception": {
+    "raw_text": "Where is ORD00026?",
+    "order_candidates": [
+      "ORD00026"
+    ],
+    "category": null,
+    "confidence": null
+  }
 }
 ```
 
 #### Request 12 — POST /ask
 
-HTTP 503; elapsed 9.221100 ms (perf_counter, client round trip).
+HTTP 200; elapsed 29.742700 ms (perf_counter, client round trip).
 
 Request JSON:
 
 ```json
 {
   "message": "ORD999999 never reached me",
-  "session_id": "part-f-ab4cbf06d484493b93c919666a97bb41-unknown"
+  "session_id": "part-f-7101ff92a05c40098b5dfdeeab384919-unknown"
 }
 ```
 
@@ -446,7 +619,35 @@ Response JSON:
 
 ```json
 {
-  "detail": "Care inference artifacts are unavailable or incompatible."
+  "answer": "Sorry, Order ORD999999 was not found. Please check the order ID.",
+  "trace": [
+    {
+      "thought": "Validate order existence before other actions.",
+      "action": "get_order_details",
+      "action_input": {
+        "order_id": "ORD999999"
+      },
+      "observation": {
+        "error": "Order ORD999999 was not found."
+      }
+    }
+  ],
+  "memory": {
+    "history": [],
+    "history_words": 0,
+    "older_messages_omitted": false,
+    "history_measurement": "available view; no prompt used",
+    "recalled": [],
+    "prompt_used": false
+  },
+  "perception": {
+    "raw_text": "ORD999999 never reached me",
+    "order_candidates": [
+      "ORD999999"
+    ],
+    "category": "late_delivery",
+    "confidence": 0.9998095631599426
+  }
 }
 ```
 
@@ -458,20 +659,26 @@ Response JSON:
   "call_2_status": true,
   "call_3_status": true,
   "call_4_status": true,
-  "call_5_status": false,
-  "call_6_status": false,
+  "call_5_status": true,
+  "call_6_status": true,
   "call_7_status": true,
-  "call_8_status": false,
-  "call_9_status": false,
+  "call_8_status": true,
+  "call_9_status": true,
   "call_10_status": true,
-  "call_11_status": false,
-  "call_12_status": false,
+  "call_11_status": true,
+  "call_12_status": true,
   "same_session_order_followup": true,
-  "followup_remembers_order": false,
-  "malformed_no_tools": false,
-  "unknown_only_lookup": false,
+  "followup_remembers_order": true,
+  "malformed_no_tools": true,
+  "unknown_only_lookup": true,
   "call_2_risk_contract": true,
-  "call_3_risk_contract": true
+  "call_3_risk_contract": true,
+  "call_5_triage_contract": true,
+  "call_6_triage_contract": true,
+  "call_8_agent_contract": true,
+  "call_9_agent_contract": true,
+  "call_11_agent_contract": true,
+  "call_12_agent_contract": true
 }
 ```
 
