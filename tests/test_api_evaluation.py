@@ -1,9 +1,10 @@
-"""F2 HTTP evidence checks with transport stand-ins; no live measurements."""
-
+"""F2/F3 evidence helpers with transport/scoring stand-ins, never live measurements."""
 
 import json
 
 import httpx
+import numpy as np
+import pandas as pd
 import pytest
 
 from src import api_evaluation as evaluation
@@ -37,6 +38,37 @@ def test_http_report_retains_actual_status_bodies_and_context(monkeypatch):
     assert '"model_version": "v2"' in report
     assert "HTTP 200; elapsed 125.000000 ms" in report
     assert "Not a controlled cold" in report
+
+
+def test_parity_checks_precision_flags_and_order_with_standin(monkeypatch):
+    monkeypatch.setattr(evaluation, "predict_one", lambda row: 0.12345678901234567)
+
+    def batch(source, destination):
+        frame = pd.read_csv(source)
+        result = pd.DataFrame({
+            "order_id": frame.order_id,
+            "risk_probability": np.full(len(frame), 0.12345678901234567),
+            "flag": False,
+        })
+        result.to_csv(destination, index=False)
+        return result
+
+    monkeypatch.setattr(evaluation, "predict_batch", batch)
+    parity = evaluation.parity_evidence()
+    assert all(parity["checks"].values())
+    assert len(parity["table"]) == 20
+    benchmark = {"table": pd.DataFrame([{"mode": "stand-in", "total_ms": 1.0}]), "test_only": True}
+    report = evaluation.batch_report(parity, benchmark)
+    assert "0.12345678901234566" in report
+    assert "<!-- BEGIN F3 -->" in report and "<!-- END F3 -->" in report
+
+    def reordered(source, destination):
+        result = batch(source, destination).iloc[::-1].reset_index(drop=True)
+        result.to_csv(destination, index=False)
+        return result
+
+    monkeypatch.setattr(evaluation, "predict_batch", reordered)
+    assert evaluation.parity_evidence()["checks"]["stable_order"] is False
 
 
 def test_live_cases_capture_rejections_and_same_session_with_transport_standin(monkeypatch):

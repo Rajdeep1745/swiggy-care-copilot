@@ -8,9 +8,9 @@ The project uses the supplied synthetic orders, tickets and policy handbook.
 It runs locally on CPU without a paid API or external LLM.
 
 Parts A–E are complete. Part F's API is implemented; its live health response is verified.
-The first F2 POST run exposed a missing Docker embedding cache. Restored the
-existing offline cache; a successful HTTP rerun, benchmarks and the Part F gate
-remain pending.
+F3's twenty-order parity checks and warm 100-call/4,000-row benchmark are recorded.
+The failed F2 HTTP run is documented and its missing embedding cache was restored;
+a successful HTTP rerun and the Part F gate remain pending.
 
 | Result                                 | Measured value                              |
 | -------------------------------------- | ------------------------------------------- |
@@ -144,6 +144,18 @@ docker compose run --rm care python -m pytest -q
 For native execution, use `.\.venv\Scripts\python.exe` in place of the Docker
 command. The tests use temporary paths and stand-ins for fitting paths; they do
 not retrain the committed models.
+
+Reproduce F3's saved-model parity checks and warm benchmark with either command:
+
+```powershell
+docker compose run --rm care python -m src.api_evaluation benchmark
+.\.venv\Scripts\python.exe -m src.api_evaluation benchmark
+```
+
+Each command checks twenty fixed orders, warms both inference paths, then times
+100 single predictions and one 4,000-row batch including CSV I/O. It prints the
+F3 evidence block for `docs/api_log.md` and leaves fitted artifacts unchanged.
+The recorded run used native Python; Docker timings must be measured separately.
 
 ## Repository layout
 

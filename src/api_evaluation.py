@@ -1,26 +1,29 @@
-"""F1–F2 runtime inspection and explicit local HTTP evidence; no server startup."""
+"""Explicit Part F HTTP evidence and prediction-only benchmark entry points."""
 
+import argparse
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 import json
 import os
+from pathlib import Path
 import platform
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from urllib.parse import urlparse
 from uuid import uuid4
 
 import httpx
+import numpy as np
+import pandas as pd
 
+from scripts.part_a import markdown_table
 from src.data import PROJECT_ROOT, read_orders
-from src.predict import CLEANED_FIELDS, RISK_THRESHOLD
+from src.predict import CLEANED_FIELDS, RISK_THRESHOLD, predict_batch, predict_one
 from src.text import TICKET_CATEGORIES
 
-
 DOCKER_START = "docker compose up care"
-
-
 NATIVE_START = (
     "python -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1"
 )
@@ -273,3 +276,153 @@ def http_report(evidence: dict, task="F2") -> str:
         "production latency estimates.", "", f"<!-- END {task} -->",
     ])
     return "\n".join(lines)
+
+
+def parity_evidence() -> dict:
+    """Check 20 fixed varied rows without fitting or replacing any saved file."""
+    frame = read_orders("data/processed/orders_clean.csv")
+    rows = frame.iloc[np.linspace(0, len(frame) - 1, 20, dtype=int)].copy()
+    singles = np.array([predict_one(row) for row in rows.to_dict("records")])
+    with TemporaryDirectory(prefix="care-parity-") as directory:
+        source = Path(directory) / "input.csv"
+        output = Path(directory) / "output.csv"
+        rows.to_csv(source, index=False)
+        batch = predict_batch(source, output)
+        restored = pd.read_csv(output)
+    probabilities = batch.risk_probability.to_numpy()
+    checks = {
+        "twenty_rows": len(rows) == 20,
+        "both_city_tiers": rows.city_tier.nunique() == 2,
+        "in_memory_atol_1e_9_rtol_0": bool(
+            np.allclose(probabilities, singles, atol=1e-9, rtol=0)
+        ),
+        "csv_atol_1e_6_rtol_0": bool(
+            np.allclose(restored.risk_probability, singles, atol=1e-6, rtol=0)
+        ),
+        "identical_flags": bool(
+            np.array_equal(batch.flag, singles >= RISK_THRESHOLD)
+            and np.array_equal(restored.flag, batch.flag)
+        ),
+        "stable_order": (
+            rows.order_id.tolist()
+            == batch.order_id.tolist()
+            == restored.order_id.tolist()
+        ),
+    }
+    table = pd.DataFrame({
+        "order_id": rows.order_id.to_numpy(),
+        "city_tier": rows.city_tier.to_numpy(),
+        "payment_mode": rows.payment_mode.to_numpy(),
+        "single_probability": singles,
+        "batch_probability": probabilities,
+        "csv_probability": restored.risk_probability,
+        "flag": batch.flag,
+    })
+    return {
+        "table": table,
+        "checks": checks,
+        "max_in_memory_difference": float(np.max(np.abs(probabilities - singles))),
+        "max_csv_difference": float(np.max(np.abs(restored.risk_probability - singles))),
+    }
+
+
+def warm_benchmark() -> dict:
+    """Measure 100 single calls and one full 4,000-row batch including CSV I/O."""
+    source = PROJECT_ROOT / "data/processed/orders_clean.csv"
+    frame = read_orders(source)
+    if len(frame) != 4000:
+        raise ValueError("The required benchmark needs all 4,000 cleaned orders")
+    records = frame.iloc[np.linspace(0, len(frame) - 1, 100, dtype=int)].to_dict(
+        "records"
+    )
+    # Warm both paths and OS input cache explicitly, outside the measured intervals.
+    predict_one(records[0])
+    with TemporaryDirectory(prefix="care-benchmark-") as directory:
+        warm_input = Path(directory) / "warm.csv"
+        frame.iloc[:20].to_csv(warm_input, index=False)
+        predict_batch(warm_input, Path(directory) / "warm-output.csv")
+        start = perf_counter()
+        for record in records:
+            predict_one(record)
+        single_ms = (perf_counter() - start) * 1000
+        start = perf_counter()
+        batch = predict_batch(source, Path(directory) / "batch-output.csv")
+        batch_ms = (perf_counter() - start) * 1000
+    if len(batch) != 4000 or batch.order_id.tolist() != frame.order_id.tolist():
+        raise ValueError("Full batch did not preserve all 4,000 rows in order")
+    table = pd.DataFrame([
+        {
+            "mode": "predict_one", "orders": 100, "total_ms": single_ms,
+            "average_ms_per_order": single_ms / 100, "csv_io_included": False,
+        },
+        {
+            "mode": "predict_batch", "orders": 4000, "total_ms": batch_ms,
+            "average_ms_per_order": batch_ms / 4000, "csv_io_included": True,
+        },
+    ])
+    return {
+        "table": table,
+        "environment": environment(),
+        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "warmup": (
+            "Loaded input; one predict_one and one 20-row predict_batch before "
+            "timing. Caches retained; no fitting."
+        ),
+        "measurement": (
+            "perf_counter; 100 fixed spread-out single records, one full batch "
+            "with input read and output write/close. No HTTP. One run; OS noise "
+            "is not estimated."
+        ),
+    }
+
+
+USE_CASES = (
+    "Use immediate single-order prediction to support a live care conversation "
+    "once actual delivery information is available.\n"
+    "Use batch prediction for a nightly proactive review list across completed orders.\n"
+    "Both modes flag cases for human review and cannot approve or reject refunds."
+)
+
+
+def batch_report(parity: dict, benchmark: dict) -> str:
+    """Render the full F3 results block with unrounded probability strings."""
+    details = {key: value for key, value in parity.items() if key != "table"}
+    context = {key: value for key, value in benchmark.items() if key != "table"}
+    probabilities = parity["table"].assign(**{
+        name: parity["table"][name].map(lambda value: f"{value:.17g}")
+        for name in ("single_probability", "batch_probability", "csv_probability")
+    })
+    return "\n\n".join([
+        "<!-- BEGIN F3 -->",
+        "#### Numerical agreement",
+        markdown_table(probabilities),
+        "```json\n" + _json(details) + "\n```",
+        "#### Warm benchmark",
+        markdown_table(benchmark["table"]),
+        "```json\n" + _json(context) + "\n```",
+        "#### Care use cases",
+        USE_CASES,
+        "<!-- END F3 -->",
+    ])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("task", choices=("health", "requests", "benchmark"))
+    parser.add_argument("--mode", choices=("docker", "native"), default="docker")
+    parser.add_argument(
+        "--startup-command", help="Exact command actually used to start the server"
+    )
+    args = parser.parse_args()
+    if args.task == "benchmark":
+        print(batch_report(parity_evidence(), warm_benchmark()))
+    else:
+        if not args.startup_command:
+            parser.error("--startup-command is required for real HTTP evidence")
+        collect = health_evidence if args.task == "health" else live_requests
+        evidence = collect(args.startup_command, server_environment(args.mode))
+        print(http_report(evidence, "F1" if args.task == "health" else "F2"))
+
+
+if __name__ == "__main__":
+    main()
